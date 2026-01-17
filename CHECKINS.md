@@ -17,7 +17,10 @@
 3. **Complex data types**
 
 ## Example Snippets
-*See images below*
+
+![Example 1](images/img1.jpg)
+![Example 2](images/img2.jpg)
+![Example 3](images/img3.jpg)
 
 ## Domain-Specific Elements
 - **Underlying structure and syntax of JSON Schema**
