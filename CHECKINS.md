@@ -1,7 +1,28 @@
-Proposed DSL main features:
-* Purpose: A readable, language-agnostic DSL for validation that compiles to standard JSON Schema Draft 2020-12
-* Target users: non-technical people who work with JSON (project managers, API designers)
-* Enables: enforce constraints/rules and reuses schemas/validation macros
+# Proposed DSL Description
+
+## Brief Description
+**High-Level Purpose:** A readable, language-agnostic DSL for validation that compiles to standard JSON Schema Draft 2020-12
+
+**Target users:** Non-technical people who work with JSON (project managers, API designers)
+
+**Enables:** Enforce constraints/rules and reuse schemas/validation macros
+
+## Intended User-Group
+- Development teams who need a reusable and portable way to define JSON validation rules, specifically for less technical staff members or anyone that uses JSON schema
+- Anyone who needs to validate YAML/JSON configs and wants clear error messages
+
+## Rich Language Features
+1. **If conditionals**
+2. **Functions/macros**
+3. **Complex data types**
+
+## Example Snippets
+*See images below*
+
+## Domain-Specific Elements
+- **Underlying structure and syntax of JSON Schema**
+- **Built-in macro annotations:** `@check`, `@email`, `@uuid`, `@phone` to evaluate annotated fields; allows users to define custom annotations/macros
+- **Detailed error reporting:** Reports the exact JSON path and violated constraints when input data does not conform to the schema, such as `"Schema validation failed at path /age"`
 
 ### Feedback from TA
 Rename discriminated unions to complex/aggregated data types.
