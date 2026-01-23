@@ -1,0 +1,24 @@
+{
+  "name": "vson",
+  "version": "1.0.0",
+  "description": "Readable, language-agnostic DSL for JSON validation",
+  "main": "index.js",
+  "scripts": {
+    "gen-lexer": "java -jar \"lib/antlr-4.13.2-complete.jar\" -Dlanguage=JavaScript -o src/lexer -Xexact-output-dir src/grammars/VSONLexer.g4",
+    "gen-parser": "java -jar \"lib/antlr-4.13.2-complete.jar\" -Dlanguage=JavaScript -o src/parser -lib src/lexer -visitor -Xexact-output-dir src/grammars/VSONParser.g4",
+    "gen": "pnpm run gen-lexer && pnpm run gen-parser"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git@github.students.cs.ubc.ca:CPSC410-2025W-T2/Project1Group10.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "antlr4": "^4.13.2"
+  },
+  "private": true,
+  "packageManager": "pnpm@10.28.1+sha512.7d7dbbca9e99447b7c3bf7a73286afaaf6be99251eb9498baefa7d406892f67b879adb3a1d7e687fc4ccc1a388c7175fbaae567a26ab44d1067b54fcb0d6a316"
+}
