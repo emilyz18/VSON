@@ -45,10 +45,10 @@ Put the inheritance feature later as bonus features.
 
 # Check-In 2
 
-## Planned Division of Responsibilities
+## Planned Division of Main Responsibilities
 
-**Lexing and Parsing:** Angelina
-**AST Generation:** Emily, Jeffrey
-**JSON Schema Evaluation:** Kyaw
-**Ajv + CLI Validation:** Brian
+* **Lexing and Parsing:** Angelina
+* **AST Generation:** Emily, Jeffrey
+* **JSON Schema Evaluation:** Kyaw
+* **Ajv + CLI Validation:** Brian
 
