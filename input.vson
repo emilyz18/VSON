@@ -1,7 +1,0 @@
-schema User {
-  id: uuid
-  name: string
-  email: email
-  age?: integer
-}
-export User
