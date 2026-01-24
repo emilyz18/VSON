@@ -38,3 +38,15 @@ export interface ExportStatement extends ASTNode {
   type: 'ExportStatement';
   schemaNames: string[];
 }
+
+export function isSchemaDeclaration(node: ASTNode): node is SchemaDeclaration {
+  return node.type === 'SchemaDeclaration';
+}
+
+export function isExportStatement(node: ASTNode): node is ExportStatement {
+  return node.type === 'ExportStatement';
+}
+
+export function isFieldDeclaration(node: ASTNode): node is FieldDeclaration {
+  return node.type === 'FieldDeclaration';
+}

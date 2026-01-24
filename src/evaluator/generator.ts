@@ -1,8 +1,10 @@
+import {EvaluationContext, SchemaState} from './evaluator';
+
 interface GeneratorOutput {
   schemas: Record<string, object>; // schema name → complete JSON Schema
 }
 
-class Generator {
+export class Generator {
   generate(context: EvaluationContext): GeneratorOutput {
     const output: GeneratorOutput = {schemas: {}};
 
