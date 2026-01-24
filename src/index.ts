@@ -30,7 +30,7 @@ function main() {
   const args = process.argv.slice(2);
 
   if (args.length === 0 || args[0] === '--help') {
-    console.log('Usage: schemadsl compile <input.schema> [-o <output.json>]');
+    console.log('Usage: vson compile <input.schema> [-o <output.json>]');
     process.exit(0);
   }
 

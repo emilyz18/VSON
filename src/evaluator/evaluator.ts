@@ -7,14 +7,14 @@ import {
 } from '../ast/ast';
 
 // Internal representation of a schema being built
-interface SchemaState {
+export interface SchemaState {
   name: string;
   properties: Record<string, object>; // field name → JSON Schema
   required: string[]; // list of required field names
 }
 
 // Evaluation context holds all schemas being built
-interface EvaluationContext {
+export interface EvaluationContext {
   schemas: Record<string, SchemaState>;
   exports: string[];
 }
