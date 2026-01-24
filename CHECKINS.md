@@ -52,3 +52,17 @@ Put the inheritance feature later as bonus features.
 * **JSON Schema Evaluation:** Kyaw
 * **Ajv + CLI Validation:** Brian
 
+## Rough Roadmap for the next few weeks
+
+Timeline/Roadmap
+* January 30 (Check-in 3):
+Before conducting the user study, we should have a “vertical slice” supporting schemas with the following constraints:
+Fields must be primitives
+Some fields are required.
+Some fields are optional. 
+Proper JSON Schema is generated for basic language features. 
+Support for 
+* February 6 (Check-in 4):
+TBD (we decided it’s better to decide at the beginning of each week what our goals are)
+* February 13 (Check in 5):
+TBD
