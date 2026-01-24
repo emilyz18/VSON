@@ -1,0 +1,7 @@
+schema User {
+    name: string
+    age?: integer
+    email?: email
+}
+
+export User

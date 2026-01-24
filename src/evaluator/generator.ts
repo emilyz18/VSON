@@ -16,6 +16,7 @@ export class Generator {
     return output;
   }
 
+  // Properties and required from JSON Schema is the most basic + essential
   private generateSchema(state: SchemaState): object {
     return {
       $schema: 'https://json-schema.org/draft/2020-12/schema',

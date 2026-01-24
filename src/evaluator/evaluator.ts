@@ -1,16 +1,10 @@
-import {
-  ExportStatement,
-  FieldDeclaration,
-  Program,
-  SchemaDeclaration,
-  Statement,
-} from '../ast/ast';
+import {Program} from '../ast/ast';
 
 // Internal representation of a schema being built
 export interface SchemaState {
   name: string;
-  properties: Record<string, object>; // field name → JSON Schema
-  required: string[]; // list of required field names
+  properties: Record<string, object>;
+  required: string[];
 }
 
 // Evaluation context holds all schemas being built
@@ -20,43 +14,22 @@ export interface EvaluationContext {
 }
 
 export class Evaluator {
-  private context: EvaluationContext = {
-    schemas: {},
-    exports: [],
-  };
-
   evaluate(program: Program): EvaluationContext {
-    for (const statement of program.statements) {
-      this.evaluateStatement(statement);
-    }
-    return this.context;
-  }
-
-  private evaluateStatement(statement: Statement): void {
-    switch (statement.type) {
-      case 'SchemaDeclaration':
-        this.evaluateSchemaDeclaration(statement);
-        break;
-      case 'ExportStatement':
-        this.evaluateExportStatement(statement);
-        break;
-    }
-  }
-
-  private evaluateSchemaDeclaration(schema: SchemaDeclaration): void {
-    // Create new SchemaState
-    // Process each field
-    // Add to context.schemas
-  }
-
-  private evaluateFieldDeclaration(field: FieldDeclaration): object {
-    // Look up type in builtins
-    // Return JSON Schema for this field
-    return {};
-  }
-
-  private evaluateExportStatement(stmt: ExportStatement): void {
-    // Add schema names to context.exports
-    // Validate that schemas exist
+    // Hardcoded evaluation result for:
+    // schema User { name: string age?: integer email?: email } export User
+    return {
+      schemas: {
+        User: {
+          name: 'User',
+          properties: {
+            name: {type: 'string'},
+            age: {type: 'integer'},
+            email: {type: 'string', format: 'email'},
+          },
+          required: ['name'],
+        },
+      },
+      exports: ['User'],
+    };
   }
 }

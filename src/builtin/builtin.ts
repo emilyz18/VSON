@@ -33,10 +33,10 @@ const BUILTIN_TYPES: Record<string, BuiltinType> = {
   },
 };
 
-function isBuiltinType(name: string): boolean {
-  // TODO: FIX THIS
-  return true;
+export function isBuiltinType(name: string): boolean {
+  return name in BUILTIN_TYPES;
 }
-function getBuiltinType(name: string): BuiltinType | undefined {
-  return undefined;
+
+export function getBuiltinType(name: string): object | undefined {
+  return BUILTIN_TYPES[name]?.jsonSchema;
 }

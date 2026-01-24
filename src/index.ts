@@ -1,10 +1,13 @@
 #!/usr/bin/env node
 
 import * as fs from 'fs';
+import * as path from 'path';
 import {tokenize} from './lexer/lexer';
 import {Parser} from './parser/parser';
 import {Evaluator} from './evaluator/evaluator';
 import {Generator} from './evaluator/generator';
+
+const OUTPUT_DIR = 'output';
 
 function compile(source: string): Record<string, object> {
   // 1. Tokenize
@@ -37,12 +40,22 @@ function main() {
   if (args[0] === 'compile') {
     const inputFile = args[1];
     const outputIndex = args.indexOf('-o');
-    const outputFile =
-      outputIndex !== -1 ? args[outputIndex + 1] : 'schema.json';
 
     if (!inputFile) {
       console.error('Error: No input file specified');
       process.exit(1);
+    }
+
+    // Determine output file: use -o if provided, otherwise output/<inputName>.json
+    let outputFile: string;
+    if (outputIndex !== -1) {
+      outputFile = args[outputIndex + 1];
+    } else {
+      const inputBasename = path.basename(inputFile, path.extname(inputFile));
+      if (!fs.existsSync(OUTPUT_DIR)) {
+        fs.mkdirSync(OUTPUT_DIR, {recursive: true});
+      }
+      outputFile = path.join(OUTPUT_DIR, `${inputBasename}.json`);
     }
 
     const source = fs.readFileSync(inputFile, 'utf-8');
@@ -58,6 +71,9 @@ function main() {
   }
 }
 
-main();
+// Only run CLI when executed directly (not when imported for tests)
+if (process.env.NODE_ENV !== 'test') {
+  main();
+}
 
 export {compile};
