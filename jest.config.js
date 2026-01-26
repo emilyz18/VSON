@@ -15,5 +15,9 @@ export default {
         useESM: true,
       },
     ],
+    '^.+\\.jsx?$': 'babel-jest',
   },
+  transformIgnorePatterns: [
+    'node_modules/(?!(antlr4)/)',
+  ],
 };
