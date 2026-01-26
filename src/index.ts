@@ -2,11 +2,11 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { tokenize } from './lexer/lexer';
-import { Parser } from './parser/parser';
-import { Evaluator } from './evaluator/evaluator';
-import { Generator } from './evaluator/generator';
-import { parseArgs, showHelp, showVersion } from './cli';
+import { tokenize } from './lexer/lexer.js';
+import { Parser } from './parser/parser.js';
+import { Evaluator } from './evaluator/evaluator.js';
+import { Generator } from './evaluator/generator.js';
+import { parseArgs, showHelp, showVersion } from './cli.js';
 
 function compile(source: string): Record<string, object> {
   const tokens = tokenize(source);
