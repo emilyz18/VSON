@@ -1,5 +1,5 @@
-import {Program} from '../AST/ast.js';
-import {EvaluationVisitor} from './evaluation-visitor.js';
+import {Program} from '../ast/ast';
+import {EvaluationVisitor} from './evaluation-visitor';
 
 // Internal representation of a schema being built
 export interface SchemaState {

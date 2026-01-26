@@ -3,7 +3,7 @@ import {
   SchemaDeclaration,
   FieldDeclaration,
   TypeExpression,
-} from './ast.js';
+} from './ast';
 
 /**
  * Visitor pattern interface for AST traversal.
