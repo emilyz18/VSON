@@ -2,9 +2,8 @@ import {
   Program,
   SchemaDeclaration,
   FieldDeclaration,
-  ExportStatement,
   TypeExpression,
-} from './ast.js';
+} from './ast';
 
 /**
  * Visitor pattern interface for AST traversal.
@@ -17,7 +16,6 @@ export interface ASTVisitor<T = void> {
   visitProgram(node: Program): T;
   visitSchemaDeclaration(node: SchemaDeclaration): T;
   visitFieldDeclaration(node: FieldDeclaration, ...args: any[]): T;
-  visitExportStatement(node: ExportStatement): T;
   visitTypeExpression(node: TypeExpression): T;
 }
 
@@ -48,22 +46,15 @@ export abstract class BaseASTVisitor<T = void> implements ASTVisitor<T> {
     return undefined as T;
   }
 
-  visitExportStatement(node: ExportStatement): T {
-    // Default: no children to visit
-    return undefined as T;
-  }
-
   visitTypeExpression(node: TypeExpression): T {
     // Default: leaf node, no children
     return undefined as T;
   }
 
   // Helper to dispatch to the correct visit method based on node type
-  protected visitStatement(statement: SchemaDeclaration | ExportStatement): T {
+  protected visitStatement(statement: SchemaDeclaration): T {
     if (statement.type === 'SchemaDeclaration') {
       return this.visitSchemaDeclaration(statement);
-    } else if (statement.type === 'ExportStatement') {
-      return this.visitExportStatement(statement);
     }
     return undefined as T;
   }
