@@ -18,4 +18,4 @@ WS=12
 'integer'=6
 'float'=7
 'boolean'=8
-'@schema'=9
+'schema'=9
