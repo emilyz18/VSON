@@ -4,9 +4,9 @@ import {
   FieldDeclaration,
   ExportStatement,
   TypeExpression,
-} from '../ast/ast';
-import {BaseASTVisitor} from '../ast/visitor';
-import {isBuiltinType} from '../builtin/builtin';
+} from '../ast/ast.js';
+import {BaseASTVisitor} from '../ast/visitor.js';
+import {isBuiltinType} from '../builtin/builtin.js';
 
 /**
  * Example of another visitor: Type checking/validation.

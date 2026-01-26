@@ -4,7 +4,7 @@ import {
   FieldDeclaration,
   ExportStatement,
   TypeExpression,
-} from './ast';
+} from './ast.js';
 
 /**
  * Visitor pattern interface for AST traversal.
