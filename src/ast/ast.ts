@@ -27,7 +27,7 @@ export interface FieldDeclaration extends ASTNode {
   optional: boolean;
 }
 
-// Type expression: string, integer, email, etc.
+// Type expression: string, integer, etc.
 export interface TypeExpression extends ASTNode {
   type: 'TypeExpression';
   typeName: string;

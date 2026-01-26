@@ -149,11 +149,11 @@ Defined in `src/builtin/builtin.ts`:
 | `integer`  | `{ type: 'integer' }`                     |
 | `number`   | `{ type: 'number' }`                      |
 | `boolean`  | `{ type: 'boolean' }`                     |
-| `email`    | `{ type: 'string', format: 'email' }`     |
+<!-- | `email`    | `{ type: 'string', format: 'email' }`     |
 | `uuid`     | `{ type: 'string', format: 'uuid' }`      |
 | `uri`      | `{ type: 'string', format: 'uri' }`       |
 | `date`     | `{ type: 'string', format: 'date' }`      |
-| `datetime` | `{ type: 'string', format: 'date-time' }` |
+| `datetime` | `{ type: 'string', format: 'date-time' }` | -->
 
 ---
 
@@ -162,11 +162,35 @@ Defined in `src/builtin/builtin.ts`:
 ### Lexer (`src/grammars/VSONLexer.g4`)
 
 ```antlr
+LBRACE: '{';
+RBRACE: '}';
+COLON: ':';
+SEMICOLON: ';';
+
+STRING: 'string';
+INTEGER: 'integer';
+FLOAT: 'float';
+BOOLEAN: 'boolean';
+
+SCHEMA: '@schema';
+
+IDENTIFIER: [A-Z][a-zA-Z]*;
+FIELD: [a-z][a-zA-Z]*;
+
+WS : [ \r\t\n]+ -> skip ;
 ```
 
 ### Parser (`src/grammars/VSONParser.g4`)
 
 ```antlr
+program: schemadecl EOF;
+schemadecl: SCHEMA IDENTIFIER LBRACE fielddef+ RBRACE;
+fielddef: FIELD COLON type SEMICOLON;
+type: STRING
+    | INTEGER
+    | FLOAT
+    | BOOLEAN
+    ;
 ```
 
 ### Generation Commands
