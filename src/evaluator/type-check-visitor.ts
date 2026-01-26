@@ -2,10 +2,9 @@ import {
   Program,
   SchemaDeclaration,
   FieldDeclaration,
-  TypeExpression,
-} from '../ast/ast';
-import {BaseASTVisitor} from '../ast/visitor';
-import {isBuiltinType} from '../builtin/builtin';
+} from '../ast/ast.js';
+import {BaseASTVisitor} from '../ast/visitor.js';
+import {isBuiltinType} from '../builtin/builtin.js';
 
 /**
  * Example of another visitor: Type checking/validation.
@@ -45,8 +44,6 @@ export class TypeCheckVisitor extends BaseASTVisitor<void> {
     for (const statement of node.statements) {
       if (statement.type === 'SchemaDeclaration') {
         this.visitSchemaDeclaration(statement);
-      } else if (statement.type === 'ExportStatement') {
-        this.visitExportStatement(statement);
       }
     }
   }
