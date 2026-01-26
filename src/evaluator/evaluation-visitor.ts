@@ -34,8 +34,6 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
     for (const statement of node.statements) {
       if (statement.type === 'SchemaDeclaration') {
         this.visitSchemaDeclaration(statement);
-      } else if (statement.type === 'ExportStatement') {
-        this.visitExportStatement(statement);
       }
     }
   }
