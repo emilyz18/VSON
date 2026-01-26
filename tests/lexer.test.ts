@@ -1,4 +1,4 @@
-import { tokenize } from '../src/lexer/lexer';
+import { VSONLexer } from '../src/lexer/VSONLexer';
 
 describe('Lexer', () => {
   test('lexes basic schema with required primitive fields', () => {
@@ -9,7 +9,8 @@ describe('Lexer', () => {
       }
     `;
 
-    const tokens = tokenize(source);
+    // TODO: modify this once test scaffolding is complete
+    const tokens = null;
 
     expect(tokens).toEqual([
       { type: 'SCHEMA', value: 'schema' },

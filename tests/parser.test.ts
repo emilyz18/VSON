@@ -1,5 +1,5 @@
-import { parse } from '../src/parser/parser';
-import { tokenize } from '../src/lexer/lexer';
+import { VSONParser } from '../src/parser/VSONParser';
+import { VSONLexer } from '../src/lexer/VSONLexer';
 
 describe('Parser', () => {
   test('parses basic schema with required primitive fields', () => {
@@ -9,8 +9,10 @@ describe('Parser', () => {
         age: integer;
       }
     `;
-    const tokens = tokenize(source);
-    const cst = parse(tokens);
+
+    // TODO: modify this once test scaffolding is complete
+    const tokens = null;
+    const cst = null;
 
     expect(cst).toEqual({
         type: 'program',
