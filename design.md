@@ -3,6 +3,8 @@
 > **VSON** - Validation Schema Objects in Notation
 > An external DSL that compiles to JSON Schema Draft 2020-12
 
+**New here?** See [CONTRIBUTING.md](./CONTRIBUTING.md) for setup, scripts, and CLI usage.
+
 ---
 
 ## Technology Stack
@@ -23,6 +25,7 @@
 ```
 src/
 ├── index.ts              # CLI entry point + compile() orchestration
+├── cli.ts                # CLI help, argument parsing
 ├── lexer/
 │   └── lexer.ts          # Tokenization (Token[] output)
 ├── parser/
@@ -216,15 +219,23 @@ Target: **JSON Schema Draft 2020-12**
 ## CLI Usage
 
 ```bash
-# Install globally (after build)
+# Development (no build): run CLI via tsx
+pnpm dev -- --help
+pnpm dev -- compile input/user.vson
+pnpm dev -- compile input/user.vson -o output/user.json
+
+# Built CLI (after pnpm build)
 pnpm build
+pnpm start -- compile input/user.vson -o output/user.json
 
-# Compile a .vson file
-vson compile input/user.vson -o output/user.json
-
-# Development mode
-pnpm dev
+# Quick smoke test
+pnpm compile:example
 ```
+
+- **Help:** `vson --help`, `vson -V`, `vson compile --help`
+- **Default output:** `output/<basename>.json`; use `-o` / `--out` to override.
+
+See **CONTRIBUTING.md** for a full CLI reference and dev workflow.
 
 ---
 
@@ -233,8 +244,10 @@ pnpm dev
 | Command | Description |
 |---------|-------------|
 | `pnpm build` | Compile TypeScript to `dist/` |
-| `pnpm start` | Run compiled CLI |
-| `pnpm dev` | Run with tsx (no build needed) |
+| `pnpm start` | Run **built** CLI (`node dist/index.js`) |
+| `pnpm dev` | Run CLI via tsx (no build) |
+| `pnpm cli` | Same as `dev`; explicit CLI alias |
+| `pnpm compile:example` | Compile `input/user.vson` → `output/user.json` |
 | `pnpm test` | Run Jest test suite |
 | `pnpm gen` | Generate ANTLR lexer + parser |
 | `pnpm gen-lexer` | Generate lexer only |
