@@ -10,7 +10,7 @@ export interface Program extends ASTNode {
 }
 
 // Statement types
-export type Statement = SchemaDeclaration | ExportStatement;
+export type Statement = SchemaDeclaration;
 
 // Schema declaration: schema User { ... }
 export interface SchemaDeclaration extends ASTNode {
@@ -33,18 +33,8 @@ export interface TypeExpression extends ASTNode {
   typeName: string;
 }
 
-// Export statement: export User  OR  export User, Address
-export interface ExportStatement extends ASTNode {
-  type: 'ExportStatement';
-  schemaNames: string[];
-}
-
 export function isSchemaDeclaration(node: ASTNode): node is SchemaDeclaration {
   return node.type === 'SchemaDeclaration';
-}
-
-export function isExportStatement(node: ASTNode): node is ExportStatement {
-  return node.type === 'ExportStatement';
 }
 
 export function isFieldDeclaration(node: ASTNode): node is FieldDeclaration {
