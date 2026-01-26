@@ -2,21 +2,28 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { tokenize } from './lexer/lexer.js';
-import { Parser } from './parser/parser.js';
-import { Evaluator } from './evaluator/evaluator.js';
-import { Generator } from './evaluator/generator.js';
-import { parseArgs, showHelp, showVersion } from './cli.js';
+import { CharStreams, CommonTokenStream } from 'antlr4ts';
+import { Evaluator } from './evaluator/evaluator';
+import { Generator } from './evaluator/generator';
+import { parseArgs, showHelp, showVersion } from './cli';
+import { VSONLexer } from './lexer/VSONLexer';
+import { VSONParser } from './parser/VSONParser';
 
 function compile(source: string): Record<string, object> {
-  const tokens = tokenize(source);
-  const parser = new Parser(tokens);
-  const ast = parser.parse();
-  const evaluator = new Evaluator();
-  const context = evaluator.evaluate(ast);
-  const generator = new Generator();
-  const output = generator.generate(context);
-  return output.schemas;
+  const inputStream = CharStreams.fromString("text");
+  const lexer = new VSONLexer(inputStream);
+  const tokenStream = new CommonTokenStream(lexer);
+  const parser = new VSONParser(tokenStream);
+
+  // TODO: traverse parse tree
+
+  // const evaluator = new Evaluator();
+  // const context = evaluator.evaluate(ast);
+  // const generator = new Generator();
+  // const output = generator.generate(context);
+  // return output.schemas;
+
+  return {}
 }
 
 function runCompile(args: { inputFile: string; outputFile: string }): void {

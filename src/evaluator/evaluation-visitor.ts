@@ -3,8 +3,8 @@ import {
   SchemaDeclaration,
   FieldDeclaration,
   TypeExpression,
-} from '../AST/ast.js';
-import {BaseASTVisitor} from '../AST/visitor.js';
+} from '../ast/ast.js';
+import {BaseASTVisitor} from '../ast/visitor.js';
 import {EvaluationContext, SchemaState} from './evaluator.js';
 import {getBuiltinType, isBuiltinType} from '../builtin/builtin.js';
 
