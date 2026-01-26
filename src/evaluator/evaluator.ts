@@ -1,4 +1,4 @@
-import {Program} from '../ast/ast.js';
+import {Program} from '../AST/ast.js';
 import {EvaluationVisitor} from './evaluation-visitor.js';
 
 // Internal representation of a schema being built
