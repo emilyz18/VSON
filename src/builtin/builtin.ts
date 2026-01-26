@@ -16,21 +16,21 @@ const BUILTIN_TYPES: Record<string, BuiltinType> = {
     jsonSchema: {type: 'boolean'},
   },
   // Shorthand types (domain knowledge)
-  email: {
-    jsonSchema: {type: 'string', format: 'email'},
-  },
-  uuid: {
-    jsonSchema: {type: 'string', format: 'uuid'},
-  },
-  uri: {
-    jsonSchema: {type: 'string', format: 'uri'},
-  },
-  date: {
-    jsonSchema: {type: 'string', format: 'date'},
-  },
-  datetime: {
-    jsonSchema: {type: 'string', format: 'date-time'},
-  },
+  // email: {
+  //   jsonSchema: {type: 'string', format: 'email'},
+  // },
+  // uuid: {
+  //   jsonSchema: {type: 'string', format: 'uuid'},
+  // },
+  // uri: {
+  //   jsonSchema: {type: 'string', format: 'uri'},
+  // },
+  // date: {
+  //   jsonSchema: {type: 'string', format: 'date'},
+  // },
+  // datetime: {
+  //   jsonSchema: {type: 'string', format: 'date-time'},
+  // },
 };
 
 export function isBuiltinType(name: string): boolean {
