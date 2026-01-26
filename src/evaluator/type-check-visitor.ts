@@ -2,8 +2,6 @@ import {
   Program,
   SchemaDeclaration,
   FieldDeclaration,
-  ExportStatement,
-  TypeExpression,
 } from '../ast/ast.js';
 import {BaseASTVisitor} from '../ast/visitor.js';
 import {isBuiltinType} from '../builtin/builtin.js';
@@ -46,8 +44,6 @@ export class TypeCheckVisitor extends BaseASTVisitor<void> {
     for (const statement of node.statements) {
       if (statement.type === 'SchemaDeclaration') {
         this.visitSchemaDeclaration(statement);
-      } else if (statement.type === 'ExportStatement') {
-        this.visitExportStatement(statement);
       }
     }
   }
@@ -73,18 +69,6 @@ export class TypeCheckVisitor extends BaseASTVisitor<void> {
         message: `Unknown type "${typeName}" in field "${node.name}"`,
         node: 'FieldDeclaration',
       });
-    }
-  }
-
-  override visitExportStatement(node: ExportStatement): void {
-    // Validate that all exported schemas exist
-    for (const schemaName of node.schemaNames) {
-      if (!this.declaredSchemas.has(schemaName)) {
-        this.errors.push({
-          message: `Cannot export undefined schema: ${schemaName}`,
-          node: 'ExportStatement',
-        });
-      }
     }
   }
 }

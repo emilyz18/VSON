@@ -150,11 +150,11 @@ Defined in `src/builtin/builtin.ts`:
 | `integer` | `{ type: 'integer' }` |
 | `number` | `{ type: 'number' }` |
 | `boolean` | `{ type: 'boolean' }` |
-| `email` | `{ type: 'string', format: 'email' }` |
+<!-- | `email` | `{ type: 'string', format: 'email' }` |
 | `uuid` | `{ type: 'string', format: 'uuid' }` |
 | `uri` | `{ type: 'string', format: 'uri' }` |
 | `date` | `{ type: 'string', format: 'date' }` |
-| `datetime` | `{ type: 'string', format: 'date-time' }` |
+| `datetime` | `{ type: 'string', format: 'date-time' }` | -->
 
 ---
 

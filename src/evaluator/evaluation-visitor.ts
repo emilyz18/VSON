@@ -2,7 +2,6 @@ import {
   Program,
   SchemaDeclaration,
   FieldDeclaration,
-  ExportStatement,
   TypeExpression,
 } from '../ast/ast.js';
 import {BaseASTVisitor} from '../ast/visitor.js';
@@ -36,8 +35,6 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
     for (const statement of node.statements) {
       if (statement.type === 'SchemaDeclaration') {
         this.visitSchemaDeclaration(statement);
-      } else if (statement.type === 'ExportStatement') {
-        this.visitExportStatement(statement);
       }
     }
   }
@@ -83,18 +80,6 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
     // Add to required if not optional
     if (!node.optional) {
       schemaState.required.push(node.name);
-    }
-  }
-
-  override visitExportStatement(node: ExportStatement): void {
-    // Record all exported schema names
-    for (const schemaName of node.schemaNames) {
-      if (!this.context.schemas[schemaName]) {
-        throw new Error(
-          `Cannot export undefined schema: ${schemaName}`,
-        );
-      }
-      this.context.exports.push(schemaName);
     }
   }
 
