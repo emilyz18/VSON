@@ -29,23 +29,6 @@ export class Evaluator {
   }
 
   evaluate(program: Program): EvaluationContext {
-<<<<<<< Updated upstream
     return this.visitor.evaluate(program);
-=======
-    // Hardcoded evaluation result for:
-    // schema User { name: string age: integer }
-    return {
-      schemas: {
-        User: {
-          name: 'User',
-          properties: {
-            name: {type: 'string'},
-            age: {type: 'integer'},
-          },
-          required: ['name', 'age'],
-        },
-      },
-    };
->>>>>>> Stashed changes
   }
 }
