@@ -1,3 +1,4 @@
+import { CharStreams } from 'antlr4ts';
 import { VSONLexer } from '../src/lexer/VSONLexer';
 
 describe('Lexer', () => {
@@ -9,8 +10,16 @@ describe('Lexer', () => {
       }
     `;
 
-    // TODO: modify this once test scaffolding is complete
-    const tokens = null;
+    const inputStream = CharStreams.fromString(source);
+    const lexer = new VSONLexer(inputStream);
+    const allTokens = lexer.getAllTokens();
+
+    const tokens = allTokens
+      .filter(t => t.channel === 0) // exclude hidden channel (WS)
+      .map(t => ({
+        type: lexer.vocabulary.getSymbolicName(t.type) ?? t.text,
+        value: t.text,
+      }));
 
     expect(tokens).toEqual([
       { type: 'SCHEMA', value: 'schema' },

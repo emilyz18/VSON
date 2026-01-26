@@ -4,7 +4,8 @@
 
 - **Node.js** 20+
 - **pnpm** (`npm install -g pnpm`)
-- **Java 17+** (only needed if modifying grammar files)
+
+> **Note:** Java is **not required**. We use `antlr4ts-cli` for native TypeScript code generation.
 
 ## Quick Start
 
@@ -23,7 +24,7 @@ pnpm build      # Compile TypeScript
 | `pnpm build` | Compile TypeScript to `dist/` |
 | `pnpm dev -- <args>` | Run CLI without building |
 | `pnpm compile:example` | Compile `input/user.vson` → `output/user.json` |
-| `pnpm gen` | Regenerate lexer/parser from grammar (requires Java) |
+| `pnpm gen` | Regenerate lexer/parser from grammar (uses antlr4ts-cli) |
 
 ## CLI Usage
 
@@ -44,29 +45,36 @@ pnpm start -- compile input/user.vson
 src/
 ├── index.ts          # Entry point + compile()
 ├── cli.ts            # CLI argument parsing
-├── AST/              # AST types + visitor pattern
-├── lexer/            # Tokenization (ANTLR-generated)
-├── parser/           # Parsing (ANTLR-generated)
+├── ast/              # AST types + visitor pattern
+├── lexer/            # Tokenization (antlr4ts-generated .ts files)
+├── parser/           # Parsing (antlr4ts-generated .ts files)
 ├── evaluator/        # AST evaluation + JSON Schema generation
 ├── builtin/          # Built-in type mappings
 └── grammars/         # ANTLR .g4 grammar files
 ```
+
+Generated TypeScript files:
+- `src/lexer/VSONLexer.ts`
+- `src/parser/VSONParser.ts`
+- `src/parser/VSONParserListener.ts`
+- `src/parser/VSONParserVisitor.ts`
 
 ## Modifying the Grammar
 
 If you change `src/grammars/VSONLexer.g4` or `VSONParser.g4`:
 
 ```bash
-pnpm gen      # Regenerate lexer + parser
+pnpm gen      # Regenerate lexer + parser (generates TypeScript files)
 pnpm test     # Verify tests still pass
 ```
 
-Requires Java 17+ installed.
+Uses `antlr4ts-cli` — no Java required.
 
 ## Troubleshooting
 
 | Issue | Solution |
 |-------|----------|
 | `pnpm start` fails | Run `pnpm build` first, or use `pnpm dev` |
-| `pnpm gen` fails | Install Java 17+ |
+| `pnpm gen` fails | Run `pnpm install` to ensure `antlr4ts-cli` is installed |
 | Tests fail after grammar change | Run `pnpm gen` to regenerate parser |
+| Import errors for generated files | Run `pnpm gen` to regenerate TypeScript files |

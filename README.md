@@ -30,21 +30,22 @@ src/
 │
 ├── lexer/
 │   ├── lexer.ts            # tokenize(source) → Token[]
-│   ├── VSONLexer.js        # ANTLR-generated (do not edit)
-│   └── VSONLexer.d.ts      # Type declarations for ANTLR
+│   └── VSONLexer.ts        # ANTLR-generated TypeScript (do not edit)
 │
 ├── parser/
 │   ├── parser.ts           # Parser class, buildAST()
-│   ├── VSONParser.js       # ANTLR-generated (do not edit)
-│   └── VSONParser.d.ts     # Type declarations for ANTLR
+│   ├── VSONParser.ts       # ANTLR-generated TypeScript (do not edit)
+│   ├── VSONParserListener.ts   # ANTLR-generated listener (do not edit)
+│   └── VSONParserVisitor.ts    # ANTLR-generated visitor (do not edit)
 │
-├── AST/
+├── ast/
 │   ├── ast.ts              # AST node interfaces + type guards
 │   └── visitor.ts          # Visitor pattern base class
 │
 ├── evaluator/
 │   ├── evaluator.ts        # Evaluator class, EvaluationContext
 │   ├── evaluation-visitor.ts   # Visitor that builds context from AST
+│   ├── type-check-visitor.ts   # Type checking visitor
 │   └── generator.ts        # Converts context → JSON Schema
 │
 └── builtin/
@@ -221,7 +222,7 @@ class EvaluationVisitor extends BaseASTVisitor<void> {
    type: STRING | INTEGER | FLOAT | BOOLEAN | EMAIL;
    ```
 
-3. **Regenerate parser**:
+3. **Regenerate parser** (no Java required):
    ```bash
    pnpm gen
    ```
@@ -280,7 +281,7 @@ INTEGER: 'integer';
 FLOAT: 'float';
 BOOLEAN: 'boolean';
 
-SCHEMA: '@schema';
+SCHEMA: 'schema';
 
 IDENTIFIER: [A-Z][a-zA-Z]*;
 FIELD: [a-z][a-zA-Z]*;
@@ -309,7 +310,13 @@ pnpm gen-parser  # Generate parser from VSONParser.g4
 pnpm gen         # Generate both
 ```
 
-Generated files output to `src/lexer/` and `src/parser/` (git-ignored).
+Uses `antlr4ts-cli` to generate TypeScript files. **No Java required.**
+
+Generated files output to `src/lexer/` and `src/parser/`:
+- `VSONLexer.ts` - Generated lexer
+- `VSONParser.ts` - Generated parser
+- `VSONParserListener.ts` - Generated listener interface
+- `VSONParserVisitor.ts` - Generated visitor interface
 
 ---
 
@@ -375,10 +382,13 @@ Output:
 |----------|--------|---------|
 | Package Manager | pnpm | 10.x |
 | Language | TypeScript | 5.x |
-| Parser Generator | ANTLR 4 | 4.13.2 |
+| Parser Generator | antlr4ts | 0.5.0-alpha.4 |
+| ANTLR Runtime | antlr4ts | 0.5.0-alpha.4 |
 | Testing | Jest + ts-jest | 29.x |
 | Dev Runtime | tsx | 4.x |
 | Module System | ESM | - |
+
+> **Note:** Uses `antlr4ts` for native TypeScript ANTLR support. No Java installation required.
 
 ---
 
