@@ -2,11 +2,10 @@ import {
   Program,
   SchemaDeclaration,
   FieldDeclaration,
-  ExportStatement,
   TypeExpression,
-} from '../ast/ast.js';
-import {BaseASTVisitor} from '../ast/visitor.js';
-import {isBuiltinType} from '../builtin/builtin.js';
+} from '../ast/ast';
+import {BaseASTVisitor} from '../ast/visitor';
+import {isBuiltinType} from '../builtin/builtin';
 
 /**
  * Example of another visitor: Type checking/validation.
@@ -73,18 +72,6 @@ export class TypeCheckVisitor extends BaseASTVisitor<void> {
         message: `Unknown type "${typeName}" in field "${node.name}"`,
         node: 'FieldDeclaration',
       });
-    }
-  }
-
-  override visitExportStatement(node: ExportStatement): void {
-    // Validate that all exported schemas exist
-    for (const schemaName of node.schemaNames) {
-      if (!this.declaredSchemas.has(schemaName)) {
-        this.errors.push({
-          message: `Cannot export undefined schema: ${schemaName}`,
-          node: 'ExportStatement',
-        });
-      }
     }
   }
 }

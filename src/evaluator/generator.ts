@@ -1,4 +1,4 @@
-import {EvaluationContext, SchemaState} from './evaluator.js';
+import {EvaluationContext, SchemaState} from './evaluator';
 
 interface GeneratorOutput {
   schemas: Record<string, object>; // schema name → complete JSON Schema
