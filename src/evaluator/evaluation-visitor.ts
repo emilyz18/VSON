@@ -2,12 +2,11 @@ import {
   Program,
   SchemaDeclaration,
   FieldDeclaration,
-  ExportStatement,
   TypeExpression,
-} from '../ast/ast.js';
-import {BaseASTVisitor} from '../ast/visitor.js';
-import {EvaluationContext, SchemaState} from './evaluator.js';
-import {getBuiltinType, isBuiltinType} from '../builtin/builtin.js';
+} from '../ast/ast';
+import {BaseASTVisitor} from '../ast/visitor';
+import {EvaluationContext, SchemaState} from './evaluator';
+import {getBuiltinType, isBuiltinType} from '../builtin/builtin';
 
 /**
  * Visitor that evaluates the AST and builds an EvaluationContext.
@@ -19,14 +18,13 @@ import {getBuiltinType, isBuiltinType} from '../builtin/builtin.js';
 export class EvaluationVisitor extends BaseASTVisitor<void> {
   private context: EvaluationContext = {
     schemas: {},
-    exports: [],
   };
 
   /**
    * Entry point: visit the program root and return the evaluation context.
    */
   evaluate(program: Program): EvaluationContext {
-    this.context = {schemas: {}, exports: []};
+    this.context = {schemas: {}};
     this.visitProgram(program);
     return this.context;
   }
@@ -83,18 +81,6 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
     // Add to required if not optional
     if (!node.optional) {
       schemaState.required.push(node.name);
-    }
-  }
-
-  override visitExportStatement(node: ExportStatement): void {
-    // Record all exported schema names
-    for (const schemaName of node.schemaNames) {
-      if (!this.context.schemas[schemaName]) {
-        throw new Error(
-          `Cannot export undefined schema: ${schemaName}`,
-        );
-      }
-      this.context.exports.push(schemaName);
     }
   }
 
