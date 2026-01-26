@@ -94,12 +94,9 @@ Source Code (.vson)
 
 ```
 schema User {
-  id: uuid
-  name: string
-  email: email
-  age?: integer      # optional field (? suffix)
+  name: string;
+  age: integer;
 }
-export User
 ```
 
 ### Token Types
@@ -107,11 +104,9 @@ export User
 Defined in `src/lexer/lexer.ts`:
 
 - `SCHEMA` - schema keyword
-- `EXPORT` - export keyword
 - `IDENTIFIER` - names (User, id, name, etc.)
 - `LBRACE` / `RBRACE` - { }
 - `COLON` - :
-- `QUESTION` - ? (optional marker)
 - `COMMA` - ,
 - `EOF` - end of file
 
@@ -137,16 +132,10 @@ interface FieldDefinition {
   type: 'FieldDefinition';
   name: string;
   fieldType: string;
-  optional: boolean;
-}
-
-interface ExportStatement {
-  type: 'ExportStatement';
-  name: string;
 }
 ```
 
-Type guards available: `isSchemaDeclaration()`, `isExportStatement()`
+Type guards available: `isSchemaDeclaration()`
 
 ---
 
@@ -172,17 +161,12 @@ Defined in `src/builtin/builtin.ts`:
 
 ### Lexer (`src/grammars/VSONLexer.g4`)
 
-- Uses lexer modes: `DEFAULT_MODE`, `TEXT_MODE`
-- Tokens: `TITLE_START`, `TABLE_START`, `ROW_START`, `ROW_END`, `SEP`, `TEXT`, `WS`
+```antlr
+```
 
 ### Parser (`src/grammars/VSONParser.g4`)
 
 ```antlr
-program : title table* EOF ;
-title   : TITLE_START TEXT ;
-table   : TABLE_START row (row)* ;
-row     : ROW_START (item (SEP item)*)? ROW_END ;
-item    : TEXT ;
 ```
 
 ### Generation Commands
@@ -206,12 +190,10 @@ Target: **JSON Schema Draft 2020-12**
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "id": {"type": "string", "format": "uuid"},
     "name": {"type": "string"},
-    "email": {"type": "string", "format": "email"},
     "age": {"type": "integer"}
   },
-  "required": ["id", "name", "email"]
+  "required": ["name", "age"]
 }
 ```
 
@@ -220,12 +202,20 @@ Target: **JSON Schema Draft 2020-12**
 ## CLI Usage
 
 ```bash
+# Install packages
+pnpm install
+
 # Development (no build): run CLI via tsx
 pnpm dev -- --help
 pnpm dev -- compile input/user.vson
 pnpm dev -- compile input/user.vson -o output/user.json
 
-# Built CLI (after pnpm build)
+# Build CLI
+pnpm build
+
+# Install globally (after build)
+# (optional, to use `vson` in your shell)
+pnpm install -g
 pnpm build
 pnpm start -- compile input/user.vson -o output/user.json
 

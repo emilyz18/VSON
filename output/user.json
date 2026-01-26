@@ -7,13 +7,10 @@
     },
     "age": {
       "type": "integer"
-    },
-    "email": {
-      "type": "string",
-      "format": "email"
     }
   },
   "required": [
-    "name"
+    "name",
+    "age"
   ]
 }

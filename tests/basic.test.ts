@@ -4,11 +4,9 @@ describe('SchemaDSL Compiler', () => {
   test('compiles basic schema', () => {
     const source = `
       schema User {
-        name: string
-        age?: integer
-        email?: email
+        name: string;
+        age: integer;
       }
-      export User
     `;
 
     const result = compile(source);
@@ -19,9 +17,8 @@ describe('SchemaDSL Compiler', () => {
       properties: {
         name: {type: 'string'},
         age: {type: 'integer'},
-        email: {type: 'string', format: 'email'},
       },
-      required: ['name'],
+      required: ['name', 'age'],
     });
   });
 });
