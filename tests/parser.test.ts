@@ -18,91 +18,38 @@ describe('Parser', () => {
             {
                 type: 'schemadecl',
                 children: [
-                    {
-                        type: 'IDENTIFIER',
-                        value: 'User',
-                    },
-                    {
-                        type: 'LBRACE',
-                        value: '{',
-                    },
+                    { type: 'schema', value: 'schema' },
+                    { type: 'User', value: 'User' },
+                    { type: '{', value: '{' },
                     {
                         type: 'fielddef',
                         children: [
+                            { type: 'name', value: 'name' },
+                            { type: ':', value: ':' },
                             {
-                                type: 'FIELD',
-                                value: 'name',
+                                type: 'type',
+                                children: [{ type: 'string', value: 'string' }],
                             },
-                            {
-                                type: 'COLON',
-                                value: ':',
-                            },
-                            {
-                                type: 'STRING',
-                                value: 'string',
-                            },
-                            {
-                                type: 'SEMICOLON',
-                                value: ';',
-                            },
-                            {
-                                type: 'FIELD',
-                                value: 'age',
-                            },
-                            {
-                                type: 'COLON',
-                                value: ':',
-                            },
-                            {
-                                type: 'INTEGER',
-                                value: 'integer',
-                            },
-                            {
-                                type: 'SEMICOLON',
-                                value: ';',
-                            },
-                            {
-                                type: 'RBRACE',
-                                value: '}',
-                            },
+                            { type: ';', value: ';' },
                         ],
                     },
                     {
                         type: 'fielddef',
                         children: [
+                            { type: 'age', value: 'age' },
+                            { type: ':', value: ':' },
                             {
-                                type: 'FIELD',
-                                value: 'age',
+                                type: 'type',
+                                children: [{ type: 'integer', value: 'integer' }],
                             },
-                            {
-                                type: 'COLON',
-                                value: ':',
-                            },
-                            {
-                                type: 'INTEGER',
-                                value: 'integer',
-                            },
-                            {
-                                type: 'SEMICOLON',
-                                value: ';',
-                            },
-                            {
-                                type: 'RBRACE',
-                                value: '}',
-                            },
+                            { type: ';', value: ';' },
                         ],
                     },
-                    {
-                        type: 'RBRACE',
-                        value: '}',
-                    },
+                    { type: '}', value: '}' },
                 ],
             },
-            {
-                type: 'EOF',
-                value: 'EOF',
-            },
-        ]
+            { type: 'EOF', value: '<EOF>' },
+        ],
     });
   });
 });

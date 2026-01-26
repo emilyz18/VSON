@@ -1,22 +1,19 @@
-# VSON Design Document
+# VSON
 
 > **VSON** - Validation Schema Objects in Notation
-> An external DSL that compiles to JSON Schema Draft 2020-12
-
-**New here?** See [CONTRIBUTING.md](./CONTRIBUTING.md) for setup, scripts, and CLI usage.
+> A DSL that compiles to JSON Schema Draft 2020-12
 
 ---
 
-## Technology Stack
+## Quick Start
 
-| Category         | Choice         | Version | Notes                                        |
-| ---------------- | -------------- | ------- | -------------------------------------------- |
-| Package Manager  | pnpm           | 10.28.1 | Stricter dependency management than npm/yarn |
-| Language         | TypeScript     | 5.0.0   | Strict mode, ES2020 target, ESM output       |
-| Testing          | Jest + ts-jest | 29.0.0  | Configured for ESM in `jest.config.js`       |
-| Parser Generator | ANTLR 4        | 4.13.2  | Java JAR in `lib/`, generates JavaScript     |
-| Dev Runtime      | tsx            | 4.7.0   | Run TypeScript directly without build step   |
-| Module System    | ESM            | -       | `"type": "module"` throughout                |
+```bash
+pnpm install          # Install dependencies
+pnpm test             # Run tests (3/3 should pass)
+pnpm compile:example  # Compile input/user.vson → output/user.json
+```
+
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for full CLI usage.
 
 ---
 
@@ -24,31 +21,39 @@
 
 ```
 src/
-├── index.ts              # CLI entry point + compile() orchestration
-├── cli.ts                # CLI help, argument parsing
+├── index.ts                # Entry point, compile() function, CLI runner
+├── cli.ts                  # CLI argument parsing and help text
+│
+├── grammars/               # ANTLR grammar definitions
+│   ├── VSONLexer.g4        # Token definitions
+│   └── VSONParser.g4       # Grammar rules
+│
 ├── lexer/
-│   └── lexer.ts          # Tokenization (Token[] output)
+│   ├── lexer.ts            # tokenize(source) → Token[]
+│   ├── VSONLexer.js        # ANTLR-generated (do not edit)
+│   └── VSONLexer.d.ts      # Type declarations for ANTLR
+│
 ├── parser/
-│   └── parser.ts         # AST construction (Program output)
-├── ast/
-│   └── ast.ts            # AST node type definitions + type guards
+│   ├── parser.ts           # Parser class, buildAST()
+│   ├── VSONParser.js       # ANTLR-generated (do not edit)
+│   └── VSONParser.d.ts     # Type declarations for ANTLR
+│
+├── AST/
+│   ├── ast.ts              # AST node interfaces + type guards
+│   └── visitor.ts          # Visitor pattern base class
+│
 ├── evaluator/
-│   ├── evaluator.ts      # Evaluates AST → EvaluationContext
-│   └── generator.ts      # Converts context → JSON Schema objects
-├── builtin/
-│   └── builtin.ts        # Built-in type definitions and mappings
-└── grammars/
-    ├── VSONLexer.g4      # ANTLR lexer grammar
-    ├── VSONParser.g4     # ANTLR parser grammar
-    └── .antlr/           # ANTLR intermediate files
+│   ├── evaluator.ts        # Evaluator class, EvaluationContext
+│   ├── evaluation-visitor.ts   # Visitor that builds context from AST
+│   └── generator.ts        # Converts context → JSON Schema
+│
+└── builtin/
+    └── builtin.ts          # Built-in type → JSON Schema mappings
 
 tests/
-└── basic.test.ts         # Jest test suite
-
-input/                    # Example .vson input files
-output/                   # Compiled JSON Schema output
-lib/
-└── antlr-4.13.2-complete.jar  # ANTLR tool binary
+├── lexer.test.ts           # Token output tests
+├── parser.test.ts          # CST structure tests
+└── basic.test.ts           # End-to-end compile() tests
 ```
 
 ---
@@ -56,41 +61,54 @@ lib/
 ## Compilation Pipeline
 
 ```
-Source Code (.vson)
-       │
-       ▼
-┌─────────────┐
-│  1. Tokenize │  src/lexer/lexer.ts
-│    (Lexer)   │  Input: string → Output: Token[]
-└─────────────┘
-       │
-       ▼
-┌─────────────┐
-│  2. Parse    │  src/parser/parser.ts
-│   (Parser)   │  Input: Token[] → Output: AST (Program)
-└─────────────┘
-       │
-       ▼
-┌─────────────┐
-│  3. Evaluate │  src/evaluator/evaluator.ts
-│  (Evaluator) │  Input: AST → Output: EvaluationContext
-└─────────────┘
-       │
-       ▼
-┌─────────────┐
-│  4. Generate │  src/evaluator/generator.ts
-│  (Generator) │  Input: Context → Output: JSON Schema
-└─────────────┘
-       │
-       ▼
-  JSON Schema (Draft 2020-12)
+Source (.vson)
+    ↓
+┌─────────────────────────────────────────────────────────────┐
+│ 1. TOKENIZE         src/lexer/lexer.ts                      │
+│    tokenize(source: string): Token[]                        │
+│    Uses ANTLR-generated VSONLexer                           │
+└─────────────────────────────────────────────────────────────┘
+    ↓
+┌─────────────────────────────────────────────────────────────┐
+│ 2. PARSE            src/parser/parser.ts                    │
+│    Parser.parse(): Program                                  │
+│    Converts ANTLR parse tree → AST                          │
+└─────────────────────────────────────────────────────────────┘
+    ↓
+┌─────────────────────────────────────────────────────────────┐
+│ 3. EVALUATE         src/evaluator/evaluator.ts              │
+│    Evaluator.evaluate(ast): EvaluationContext               │
+│    Uses visitor pattern to traverse AST                     │
+└─────────────────────────────────────────────────────────────┘
+    ↓
+┌─────────────────────────────────────────────────────────────┐
+│ 4. GENERATE         src/evaluator/generator.ts              │
+│    Generator.generate(context): GeneratorOutput             │
+│    Converts internal representation → JSON Schema           │
+└─────────────────────────────────────────────────────────────┘
+    ↓
+JSON Schema (Draft 2020-12)
+```
+
+**In code** (`src/index.ts`):
+```typescript
+function compile(source: string): Record<string, object> {
+  const tokens = tokenize(source);
+  const parser = new Parser(tokens);
+  const ast = parser.parse();
+  const evaluator = new Evaluator();
+  const context = evaluator.evaluate(ast);
+  const generator = new Generator();
+  const output = generator.generate(context);
+  return output.schemas;
+}
 ```
 
 ---
 
 ## DSL Syntax
 
-### Current Supported Syntax
+### Current Syntax
 
 ```
 schema User {
@@ -99,43 +117,133 @@ schema User {
 }
 ```
 
-### Token Types
+### ANTLR Grammar
 
-Defined in `src/lexer/lexer.ts`:
+**Lexer** (`src/grammars/VSONLexer.g4`):
+```antlr
+LBRACE: '{';
+RBRACE: '}';
+COLON: ':';
+SEMICOLON: ';';
 
-- `SCHEMA` - schema keyword
-- `IDENTIFIER` - names (User, id, name, etc.)
-- `LBRACE` / `RBRACE` - { }
-- `COLON` - :
-- `COMMA` - ,
-- `EOF` - end of file
+STRING: 'string';
+INTEGER: 'integer';
+FLOAT: 'float';
+BOOLEAN: 'boolean';
+
+SCHEMA: 'schema';
+
+IDENTIFIER: [A-Z][a-zA-Z]*;    // PascalCase (schema names)
+FIELD: [a-z][a-zA-Z]*;         // camelCase (field names)
+
+WS: [ \r\t\n]+ -> skip;
+```
+
+**Parser** (`src/grammars/VSONParser.g4`):
+```antlr
+program: schemadecl EOF;
+schemadecl: SCHEMA IDENTIFIER LBRACE fielddef+ RBRACE;
+fielddef: FIELD COLON type SEMICOLON;
+type: STRING | INTEGER | FLOAT | BOOLEAN;
+```
 
 ---
 
-## AST Node Types
+## AST Types
 
-Defined in `src/ast/ast.ts`:
+Defined in `src/AST/ast.ts`:
 
 ```typescript
 interface Program {
   type: 'Program';
-  body: Statement[];
+  statements: Statement[];    // Currently only SchemaDeclaration
 }
 
 interface SchemaDeclaration {
   type: 'SchemaDeclaration';
-  name: string;
-  fields: FieldDefinition[];
+  name: string;               // e.g., "User"
+  fields: FieldDeclaration[];
 }
 
-interface FieldDefinition {
-  type: 'FieldDefinition';
-  name: string;
-  fieldType: string;
+interface FieldDeclaration {
+  type: 'FieldDeclaration';
+  name: string;               // e.g., "name", "age"
+  fieldType: TypeExpression;
+  optional: boolean;          // For future optional field support
+}
+
+interface TypeExpression {
+  type: 'TypeExpression';
+  typeName: string;           // e.g., "string", "integer"
 }
 ```
 
-Type guards available: `isSchemaDeclaration()`
+**Type guards**: `isSchemaDeclaration(node)`, `isFieldDeclaration(node)`
+
+---
+
+## Visitor Pattern
+
+The evaluator uses the visitor pattern to traverse the AST. This separates traversal logic from operations.
+
+**Interface** (`src/AST/visitor.ts`):
+```typescript
+interface ASTVisitor<T = void> {
+  visitProgram(node: Program): T;
+  visitSchemaDeclaration(node: SchemaDeclaration): T;
+  visitFieldDeclaration(node: FieldDeclaration, ...args: any[]): T;
+  visitTypeExpression(node: TypeExpression): T;
+}
+```
+
+**Base class** provides default traversal - override methods to add custom behavior:
+```typescript
+class EvaluationVisitor extends BaseASTVisitor<void> {
+  override visitSchemaDeclaration(node: SchemaDeclaration): void {
+    // Custom logic here
+  }
+}
+```
+
+---
+
+## Extending the Language
+
+### Adding a New Type
+
+1. **Add token** in `src/grammars/VSONLexer.g4`:
+   ```antlr
+   EMAIL: 'email';
+   ```
+
+2. **Add to type rule** in `src/grammars/VSONParser.g4`:
+   ```antlr
+   type: STRING | INTEGER | FLOAT | BOOLEAN | EMAIL;
+   ```
+
+3. **Regenerate parser**:
+   ```bash
+   pnpm gen
+   ```
+
+4. **Add mapping** in `src/builtin/builtin.ts`:
+   ```typescript
+   email: {
+     jsonSchema: { type: 'string', format: 'email' },
+   },
+   ```
+
+5. **Update parser** in `src/parser/parser.ts` to handle new type in `buildAST()`.
+
+6. **Add tests** and run `pnpm test`.
+
+### Adding New Syntax (e.g., Optional Fields)
+
+1. **Update lexer** - add `QUESTION: '?';` token
+2. **Update parser** - modify `fielddef: FIELD QUESTION? COLON type SEMICOLON;`
+3. **Regenerate**: `pnpm gen`
+4. **Update `buildAST()`** in `src/parser/parser.ts` to detect `?` and set `optional: true`
+5. **Update evaluator** if needed (already handles `optional` field)
 
 ---
 
@@ -209,13 +317,22 @@ Generated files output to `src/lexer/` and `src/parser/` (git-ignored).
 
 Target: **JSON Schema Draft 2020-12**
 
+Input:
+```
+schema User {
+  name: string;
+  age: integer;
+}
+```
+
+Output:
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "name": {"type": "string"},
-    "age": {"type": "integer"}
+    "name": { "type": "string" },
+    "age": { "type": "integer" }
   },
   "required": ["name", "age"]
 }
@@ -223,116 +340,64 @@ Target: **JSON Schema Draft 2020-12**
 
 ---
 
-## CLI Usage
+## Scripts
 
-```bash
-# Install packages
-pnpm install
-
-# Development (no build): run CLI via tsx
-pnpm dev -- --help
-pnpm dev -- compile input/user.vson
-pnpm dev -- compile input/user.vson -o output/user.json
-
-# Build CLI
-pnpm build
-
-# Install globally (after build)
-# (optional, to use `vson` in your shell)
-pnpm install -g
-pnpm build
-pnpm start -- compile input/user.vson -o output/user.json
-
-# Quick smoke test
-pnpm compile:example
-```
-
-- **Help:** `vson --help`, `vson -V`, `vson compile --help`
-- **Default output:** `output/<basename>.json`; use `-o` / `--out` to override.
-
-See **CONTRIBUTING.md** for a full CLI reference and dev workflow.
+| Command | Description |
+|---------|-------------|
+| `pnpm install` | Install dependencies |
+| `pnpm test` | Run Jest tests |
+| `pnpm build` | Compile to `dist/` |
+| `pnpm dev -- <args>` | Run CLI without building |
+| `pnpm start -- <args>` | Run built CLI |
+| `pnpm compile:example` | Compile example file |
+| `pnpm gen` | Regenerate ANTLR lexer + parser |
 
 ---
 
-## Scripts Reference
+## Key Files to Modify
 
-| Command             | Description                                      |
-| ------------------- | ------------------------------------------------ |
-| `pnpm build`        | Compile TypeScript to `dist/`                    |
-| `pnpm start`        | Run **built** CLI (`node dist/index.js`)         |
-| `pnpm dev`          | Run CLI via tsx (no build)                       |
-| `pnpm cli`          | Same as `dev`; explicit CLI alias                |
-| `pnpm compile:example` | Compile `input/user.vson` → `output/user.json` |
-| `pnpm test`         | Run Jest test suite                              |
-| `pnpm gen`          | Generate ANTLR lexer + parser                    |
-| `pnpm gen-lexer`    | Generate lexer only                              |
-| `pnpm gen-parser`   | Generate parser only                             |
-
----
-
-## Dependencies
-
-### Production
-
-- `antlr4` (^4.13.2) - JavaScript runtime for ANTLR-generated parsers
-
-### Development
-
-- `typescript` (^5.0.0) - TypeScript compiler
-- `@types/node` (^20.0.0) - Node.js type definitions
-- `@types/jest` (^29.0.0) - Jest type definitions
-- `jest` (^29.0.0) - Testing framework
-- `ts-jest` (^29.0.0) - Jest TypeScript preprocessor
-- `tsx` (^4.7.0) - TypeScript execution for development
+| Task | Files |
+|------|-------|
+| Add new token/keyword | `src/grammars/VSONLexer.g4` → `pnpm gen` |
+| Change grammar rules | `src/grammars/VSONParser.g4` → `pnpm gen` |
+| Add new AST node | `src/AST/ast.ts`, `src/AST/visitor.ts` |
+| Change how AST is built | `src/parser/parser.ts` (buildAST function) |
+| Change evaluation logic | `src/evaluator/evaluation-visitor.ts` |
+| Change JSON Schema output | `src/evaluator/generator.ts` |
+| Add new built-in type | `src/builtin/builtin.ts` |
+| Add CLI commands | `src/cli.ts`, `src/index.ts` |
 
 ---
 
-## Current Implementation Status
+## Technology Stack
 
-| Component         | Status     | Notes                                 |
-| ----------------- | ---------- | ------------------------------------- |
-| Project structure | Complete   | All directories and configs set up    |
-| TypeScript config | Complete   | ESM, strict mode, ES2020 target       |
-| Jest testing      | Complete   | ESM support configured                |
-| ANTLR grammars    | Defined    | `.g4` files ready, not yet integrated |
-| Lexer             | Scaffold   | Hardcoded token output                |
-| Parser            | Scaffold   | Hardcoded AST output                  |
-| Evaluator         | Scaffold   | Hardcoded evaluation                  |
-| Generator         | Functional | Produces valid JSON Schema            |
-| Built-in types    | Functional | All basic types mapped                |
-| CLI               | Functional | compile command works                 |
+| Category | Choice | Version |
+|----------|--------|---------|
+| Package Manager | pnpm | 10.x |
+| Language | TypeScript | 5.x |
+| Parser Generator | ANTLR 4 | 4.13.2 |
+| Testing | Jest + ts-jest | 29.x |
+| Dev Runtime | tsx | 4.x |
+| Module System | ESM | - |
+
+---
+
+## Current Limitations
+
+- Only one schema per file
+- No optional fields (`?` syntax)
+- No arrays or nested objects
+- No schema references/imports
+- Limited to 4 primitive types in grammar
 
 ---
 
 ## Planned Features
 
-- [ ] Wire up real ANTLR-generated lexer/parser
-- [ ] Conditionals (`if` statements in schema)
-- [ ] Functions/macros for reusable patterns
-- [ ] Complex/aggregated data types (arrays, nested objects)
+- [ ] Optional fields (`age?: integer`)
+- [ ] Multiple schemas per file
+- [ ] Array types (`tags: string[]`)
+- [ ] Nested objects
+- [ ] Schema references (`address: Address`)
+- [ ] Custom format types (email, uuid, uri, date)
 - [ ] Ajv validation integration
-- [ ] Detailed error reporting with JSON paths
-- [ ] Custom annotations (@check, @email, @uuid, @phone)
-
----
-
-## Team Responsibilities
-
-| Member         | Area                   |
-| -------------- | ---------------------- |
-| Angelina       | Lexing and Parsing     |
-| Emily, Jeffrey | AST Generation         |
-| Kyaw           | JSON Schema Evaluation |
-| Brian          | Ajv + CLI Validation   |
-
----
-
-## Key Design Decisions
-
-1. **ANTLR 4 for parsing** - Industrial-strength parser generator with excellent tooling and error recovery
-2. **TypeScript with strict mode** - Type safety throughout the codebase with proper AST typing
-3. **ESM modules** - Modern JavaScript module system for better tree-shaking and compatibility
-4. **4-stage pipeline** - Clear separation between tokenization, parsing, evaluation, and generation
-5. **pnpm package manager** - Faster installs, stricter dependency resolution
-6. **JSON Schema Draft 2020-12** - Latest stable JSON Schema specification
-7. **tsx for development** - Fast iteration without build step during development

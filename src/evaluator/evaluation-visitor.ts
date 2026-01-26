@@ -3,10 +3,10 @@ import {
   SchemaDeclaration,
   FieldDeclaration,
   TypeExpression,
-} from '../ast/ast';
-import {BaseASTVisitor} from '../ast/visitor';
-import {EvaluationContext, SchemaState} from './evaluator';
-import {getBuiltinType, isBuiltinType} from '../builtin/builtin';
+} from '../ast/ast.js';
+import {BaseASTVisitor} from '../ast/visitor.js';
+import {EvaluationContext, SchemaState} from './evaluator.js';
+import {getBuiltinType, isBuiltinType} from '../builtin/builtin.js';
 
 /**
  * Visitor that evaluates the AST and builds an EvaluationContext.
@@ -30,7 +30,7 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
   }
 
   override visitProgram(node: Program): void {
-    // Visit all statements (schema declarations and export statements)
+    // Visit all statements (schema declarations)
     for (const statement of node.statements) {
       if (statement.type === 'SchemaDeclaration') {
         this.visitSchemaDeclaration(statement);

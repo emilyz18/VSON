@@ -1,150 +1,72 @@
 # Contributing to VSON
 
-This guide helps new developers get up to speed quickly.
-
----
-
 ## Prerequisites
 
-- **Node.js** 20+ (LTS recommended)
-- **pnpm** 10.x (`npm install -g pnpm`)
-- **Java** (for ANTLR grammar generation only): [Adoptium](https://adoptium.net/) or OpenJDK 17+
+- **Node.js** 20+
+- **pnpm** (`npm install -g pnpm`)
+- **Java 17+** (only needed if modifying grammar files)
 
----
-
-## Setup
+## Quick Start
 
 ```bash
-pnpm install
+pnpm install    # Install dependencies
+pnpm test       # Run tests (should all pass)
+pnpm build      # Compile TypeScript
 ```
 
----
+## Scripts
 
-## Scripts cheat sheet
+| Script | Description |
+|--------|-------------|
+| `pnpm install` | Install dependencies |
+| `pnpm test` | Run tests |
+| `pnpm build` | Compile TypeScript to `dist/` |
+| `pnpm dev -- <args>` | Run CLI without building |
+| `pnpm compile:example` | Compile `input/user.vson` → `output/user.json` |
+| `pnpm gen` | Regenerate lexer/parser from grammar (requires Java) |
 
-| Script | What it does | When to use it |
-|--------|--------------|----------------|
-| `pnpm dev` | Run the CLI **without building** (via `tsx`) | Day‑to‑day development |
-| `pnpm cli` | Same as `dev` | Explicit “run the CLI” alias |
-| `pnpm build` | Compile TypeScript → `dist/` | Before `start` or publishing |
-| `pnpm start` | Run the **built** CLI (`node dist/index.js`) | Test the compiled artifact |
-| `pnpm test` | Run Jest tests | After changes |
-| `pnpm compile:example` | Compile `input/user.vson` → `output/user.json` | Quick smoke test |
-| `pnpm gen` | Generate ANTLR lexer + parser from `.g4` | After grammar changes |
-| `pnpm gen-lexer` | Generate lexer only | |
-| `pnpm gen-parser` | Generate parser only | |
-
----
-
-## Running the CLI
-
-### Development (no build)
-
-Use `pnpm dev` or `pnpm cli`. Pass arguments **after** `--`:
+## CLI Usage
 
 ```bash
-# Help
-pnpm dev -- --help
-pnpm dev -- -V
-
-# Compile
+# During development (no build needed)
 pnpm dev -- compile input/user.vson
 pnpm dev -- compile input/user.vson -o output/user.json
+pnpm dev -- --help
 
-# Compile subcommand help
-pnpm dev -- compile --help
-```
-
-### Built CLI (after `pnpm build`)
-
-```bash
+# After building
 pnpm build
-pnpm start -- compile input/user.vson -o output/user.json
+pnpm start -- compile input/user.vson
 ```
 
-Or run the binary directly:
-
-```bash
-node dist/index.js compile input/user.vson -o output/user.json
-```
-
-### One‑command smoke test
-
-```bash
-pnpm compile:example
-```
-
-Compiles `input/user.vson` → `output/user.json`.
-
----
-
-## CLI reference
-
-- **`vson`** — Validation Schema Objects in Notation; compiles `.vson` → JSON Schema (Draft 2020‑12).
-
-**Global options**
-
-- `-h, --help` — Show main help.
-- `-V, --version` — Show version.
-
-**Commands**
-
-- **`compile <input.vson> [-o <output.json>]`**  
-  Compile a `.vson` file.  
-  Default output: `output/<basename>.json`.  
-  Use `-o` / `--out` to set the output path.
-
-**Examples**
-
-```bash
-vson compile input/user.vson
-vson compile schemas/user.vson -o dist/user.schema.json
-```
-
----
-
-## Project layout
+## Project Structure
 
 ```
 src/
-├── index.ts       # CLI entry, orchestration
-├── cli.ts         # Argument parsing, help text
-├── lexer/         # Tokenization
-├── parser/        # AST construction
-├── ast/           # AST types + visitor
-├── evaluator/     # Evaluation + codegen
-├── builtin/       # Built‑in type → JSON Schema
-└── grammars/      # ANTLR .g4 files
+├── index.ts          # Entry point + compile()
+├── cli.ts            # CLI argument parsing
+├── AST/              # AST types + visitor pattern
+├── lexer/            # Tokenization (ANTLR-generated)
+├── parser/           # Parsing (ANTLR-generated)
+├── evaluator/        # AST evaluation + JSON Schema generation
+├── builtin/          # Built-in type mappings
+└── grammars/         # ANTLR .g4 grammar files
 ```
 
-See `design.md` for the full pipeline and design.
+## Modifying the Grammar
 
----
+If you change `src/grammars/VSONLexer.g4` or `VSONParser.g4`:
 
-## Workflow
+```bash
+pnpm gen      # Regenerate lexer + parser
+pnpm test     # Verify tests still pass
+```
 
-1. **Install** — `pnpm install`
-2. **Run CLI** — `pnpm dev -- compile input/user.vson -o output/user.json`
-3. **Test** — `pnpm test`
-4. **Quick check** — `pnpm compile:example`
-
----
+Requires Java 17+ installed.
 
 ## Troubleshooting
 
-| Issue | Fix |
-|-------|-----|
-| `vson: unknown command` | Use `compile` subcommand: `vson compile <file>` |
-| `missing input file` | Pass the `.vson` path: `vson compile path/to/file.vson` |
-| `input file not found` | Use a correct path; paths are relative to the current directory |
-| `pnpm start` fails (module not found) | Run `pnpm build` first. Prefer `pnpm dev` during development. |
-| ANTLR `gen` fails | Ensure Java is installed and on `PATH`. |
-
----
-
-## Where to look
-
-- **CLI / help** — `src/cli.ts`
-- **Compile pipeline** — `src/index.ts` → lexer → parser → evaluator → generator
-- **AST & visitors** — `src/ast/`, `src/evaluator/*-visitor.ts`
-- **Design & specs** — `design.md`, `README.md`
+| Issue | Solution |
+|-------|----------|
+| `pnpm start` fails | Run `pnpm build` first, or use `pnpm dev` |
+| `pnpm gen` fails | Install Java 17+ |
+| Tests fail after grammar change | Run `pnpm gen` to regenerate parser |

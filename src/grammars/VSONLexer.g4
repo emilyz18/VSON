@@ -10,7 +10,7 @@ INTEGER: 'integer';
 FLOAT: 'float';
 BOOLEAN: 'boolean';
 
-SCHEMA: '@schema';
+SCHEMA: 'schema';
 
 IDENTIFIER: [A-Z][a-zA-Z]*;
 FIELD: [a-z][a-zA-Z]*;
