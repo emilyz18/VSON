@@ -1,7 +1,4 @@
 schema User {
-    name: string
-    age?: integer
-    email?: email
+    name: string;
+    age: integer;
 }
-
-export User

@@ -8,7 +8,7 @@ export class Generator {
   generate(context: EvaluationContext): GeneratorOutput {
     const output: GeneratorOutput = {schemas: {}};
 
-    for (const schemaName of context.exports) {
+    for (const schemaName of Object.keys(context.schemas)) {
       const schemaState = context.schemas[schemaName];
       output.schemas[schemaName] = this.generateSchema(schemaState);
     }

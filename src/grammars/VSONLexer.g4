@@ -1,15 +1,18 @@
 lexer grammar VSONLexer;
 
-// (DEFAULT_MODE)
-TITLE_START: 'Title:' WS* -> mode(TEXT_MODE);
-TABLE_START: 'Table:';
-ROW_START: '[' WS* -> mode(TEXT_MODE);
-ROW_END: ']';
-SEP: '|' WS* -> mode(TEXT_MODE);
+LBRACE: '{';
+RBRACE: '}';
+COLON: ':';
+SEMICOLON: ';';
 
-// Line breaks are ignored during tokenization (note that this rule only applies in DEFAULT_MODE, not IDENT_MODE)
-WS : [\r\n\t ] -> channel(HIDDEN);
+STRING: 'string';
+INTEGER: 'integer';
+FLOAT: 'float';
+BOOLEAN: 'boolean';
 
-// Mode specifically for tokenizing the arbitrary text inside the title and in table cells
-mode TEXT_MODE;
-TEXT: ~[[|\]\r\n]+ -> mode(DEFAULT_MODE);
+SCHEMA: '@schema';
+
+IDENTIFIER: [A-Z][a-zA-Z]*;
+FIELD: [a-z][a-zA-Z]*;
+
+WS : [ \r\t\n]+ -> skip ;

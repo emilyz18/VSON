@@ -94,19 +94,15 @@ Source Code (.vson)
 
 ```
 schema User {
-  id: uuid
-  name: string
-  email: email
-  age?: integer      # optional field (? suffix)
+  name: string;
+  age: integer;
 }
-export User
 ```
 
 ### Token Types
 
 Defined in `src/lexer/lexer.ts`:
 - `SCHEMA` - schema keyword
-- `EXPORT` - export keyword
 - `IDENTIFIER` - names (User, id, name, etc.)
 - `LBRACE` / `RBRACE` - { }
 - `COLON` - :
@@ -138,14 +134,9 @@ interface FieldDefinition {
   fieldType: string
   optional: boolean
 }
-
-interface ExportStatement {
-  type: 'ExportStatement'
-  name: string
-}
 ```
 
-Type guards available: `isSchemaDeclaration()`, `isExportStatement()`
+Type guards available: `isSchemaDeclaration()`
 
 ---
 
