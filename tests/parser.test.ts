@@ -1,4 +1,4 @@
-import { parseToCST } from '../src/parser/parser.js';
+import {parseToCST} from '../src/parser/parser.js';
 
 describe('Parser', () => {
   test('parses basic schema with required primitive fields', () => {
@@ -17,37 +17,37 @@ describe('Parser', () => {
         {
           type: 'schemadecl',
           children: [
-            { type: 'schema', value: 'schema' },
-            { type: 'User', value: 'User' },
-            { type: '{', value: '{' },
+            {type: 'schema', value: 'schema'},
+            {type: 'User', value: 'User'},
+            {type: '{', value: '{'},
             {
               type: 'fielddef',
               children: [
-                { type: 'name', value: 'name' },
-                { type: ':', value: ':' },
+                {type: 'name', value: 'name'},
+                {type: ':', value: ':'},
                 {
                   type: 'type',
-                  children: [{ type: 'string', value: 'string' }],
+                  children: [{type: 'string', value: 'string'}],
                 },
-                { type: ';', value: ';' },
+                {type: ';', value: ';'},
               ],
             },
             {
               type: 'fielddef',
               children: [
-                { type: 'age', value: 'age' },
-                { type: ':', value: ':' },
+                {type: 'age', value: 'age'},
+                {type: ':', value: ':'},
                 {
                   type: 'type',
-                  children: [{ type: 'integer', value: 'integer' }],
+                  children: [{type: 'integer', value: 'integer'}],
                 },
-                { type: ';', value: ';' },
+                {type: ';', value: ';'},
               ],
             },
-            { type: '}', value: '}' },
+            {type: '}', value: '}'},
           ],
         },
-        { type: '<EOF>', value: '<EOF>' },
+        {type: '<EOF>', value: '<EOF>'},
       ],
     });
   });

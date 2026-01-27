@@ -1,15 +1,15 @@
-import { CharStreams, CommonTokenStream } from 'antlr4ts';
-import { ParserRuleContext } from 'antlr4ts';
-import { TerminalNode } from 'antlr4ts/tree/TerminalNode';
-import { VSONLexer } from '../lexer/VSONLexer.js';
+import {CharStreams, CommonTokenStream} from 'antlr4ts';
+import {ParserRuleContext} from 'antlr4ts';
+import {TerminalNode} from 'antlr4ts/tree/TerminalNode';
+import {VSONLexer} from '../lexer/VSONLexer.js';
 import {
   VSONParser,
   ProgramContext,
   SchemadeclContext,
   FielddefContext,
 } from './VSONParser.js';
-import type { Program, FieldDeclaration } from '../ast/ast.js';
-import type { Token } from '../lexer/lexer.js';
+import type {Program, FieldDeclaration} from '../ast/ast.js';
+import type {Token} from '../lexer/lexer.js';
 
 export interface CSTNode {
   type: string;
@@ -58,26 +58,28 @@ function buildAST(programContext: ProgramContext): Program {
   const schemaName = schemadeclContext.IDENTIFIER()?.text ?? '';
   const fieldDefs = schemadeclContext.fielddef() ?? [];
 
-  const fields: FieldDeclaration[] = fieldDefs.map((fieldDef: FielddefContext) => {
-    const fieldName = fieldDef.FIELD()?.text ?? '';
-    const typeContext = fieldDef.type();
+  const fields: FieldDeclaration[] = fieldDefs.map(
+    (fieldDef: FielddefContext) => {
+      const fieldName = fieldDef.FIELD()?.text ?? '';
+      const typeContext = fieldDef.type();
 
-    let typeName = 'string';
-    if (typeContext.STRING()) typeName = 'string';
-    else if (typeContext.INTEGER()) typeName = 'integer';
-    else if (typeContext.FLOAT()) typeName = 'float';
-    else if (typeContext.BOOLEAN()) typeName = 'boolean';
+      let typeName = 'string';
+      if (typeContext.STRING()) typeName = 'string';
+      else if (typeContext.INTEGER()) typeName = 'integer';
+      else if (typeContext.FLOAT()) typeName = 'float';
+      else if (typeContext.BOOLEAN()) typeName = 'boolean';
 
-    return {
-      type: 'FieldDeclaration',
-      name: fieldName,
-      fieldType: {
-        type: 'TypeExpression',
-        typeName,
-      },
-      optional: false,
-    };
-  });
+      return {
+        type: 'FieldDeclaration',
+        name: fieldName,
+        fieldType: {
+          type: 'TypeExpression',
+          typeName,
+        },
+        optional: false,
+      };
+    },
+  );
 
   return {
     type: 'Program',
@@ -129,7 +131,7 @@ export class Parser {
   }
 
   parse(): Program {
-    const source = this.tokens.map((t) => t.value).join(' ');
+    const source = this.tokens.map(t => t.value).join(' ');
     return parse(source);
   }
 }

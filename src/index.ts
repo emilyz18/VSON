@@ -2,10 +2,10 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { parse } from './parser/parser.js';
-import { Evaluator } from './evaluator/evaluator.js';
-import { Generator } from './evaluator/generator.js';
-import { parseArgs } from './cli.js';
+import {parse} from './parser/parser.js';
+import {Evaluator} from './evaluator/evaluator.js';
+import {Generator} from './evaluator/generator.js';
+import {parseArgs} from './cli.js';
 
 function compile(source: string): Record<string, object> {
   const ast = parse(source);
@@ -16,8 +16,8 @@ function compile(source: string): Record<string, object> {
   return output.schemas;
 }
 
-function runCompile(args: { inputFile: string; outputFile: string }): void {
-  const { inputFile, outputFile } = args;
+function runCompile(args: {inputFile: string; outputFile: string}): void {
+  const {inputFile, outputFile} = args;
 
   if (!fs.existsSync(inputFile)) {
     console.error(`vson compile: error: input file not found: ${inputFile}`);
@@ -35,7 +35,9 @@ function runCompile(args: { inputFile: string; outputFile: string }): void {
     source = fs.readFileSync(inputFile, 'utf-8');
   } catch (e) {
     console.error(
-      `vson compile: error: could not read ${inputFile}: ${(e as Error).message}`,
+      `vson compile: error: could not read ${inputFile}: ${
+        (e as Error).message
+      }`,
     );
     process.exit(1);
   }
@@ -43,18 +45,20 @@ function runCompile(args: { inputFile: string; outputFile: string }): void {
   const schemas = compile(source);
   const schemaNames = Object.keys(schemas);
   const output =
-    schemaNames.length === 1 ? schemas[schemaNames[0]!] : { $defs: schemas };
+    schemaNames.length === 1 ? schemas[schemaNames[0]!] : {$defs: schemas};
 
   const outDir = path.dirname(outputFile);
   if (outDir && !fs.existsSync(outDir)) {
-    fs.mkdirSync(outDir, { recursive: true });
+    fs.mkdirSync(outDir, {recursive: true});
   }
 
   try {
     fs.writeFileSync(outputFile, JSON.stringify(output, null, 2));
   } catch (e) {
     console.error(
-      `vson compile: error: could not write ${outputFile}: ${(e as Error).message}`,
+      `vson compile: error: could not write ${outputFile}: ${
+        (e as Error).message
+      }`,
     );
     process.exit(1);
   }
@@ -79,4 +83,4 @@ if (process.env.NODE_ENV !== 'test') {
   main();
 }
 
-export { compile, parse };
+export {compile, parse};

@@ -10,7 +10,7 @@ import {getBuiltinType, isBuiltinType} from '../builtin/builtin.js';
 
 /**
  * Visitor that evaluates the AST and builds an EvaluationContext.
- * 
+ *
  * This separates the traversal logic from the evaluation logic,
  * making it easier to add new operations (type checking, validation, etc.)
  * without modifying the AST structure.
