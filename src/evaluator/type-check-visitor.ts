@@ -1,14 +1,10 @@
-import {
-  Program,
-  SchemaDeclaration,
-  FieldDeclaration,
-} from '../ast/ast.js';
+import {Program, SchemaDeclaration, FieldDeclaration} from '../ast/ast.js';
 import {BaseASTVisitor} from '../ast/visitor.js';
 import {isBuiltinType} from '../builtin/builtin.js';
 
 /**
  * Example of another visitor: Type checking/validation.
- * 
+ *
  * This demonstrates how the visitor pattern allows you to add
  * new operations without modifying the AST or existing visitors.
  */

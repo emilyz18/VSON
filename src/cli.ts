@@ -6,7 +6,7 @@
 import * as path from 'path';
 
 /** Keep in sync with package.json */
-const PKG = { name: 'vson', version: '1.0.0' };
+const PKG = {name: 'vson', version: '1.0.0'};
 const OUTPUT_DIR = 'output';
 
 export const HELP = {
@@ -73,8 +73,8 @@ export interface CompileArgs {
 }
 
 export type ParseResult =
-  | { command: 'compile'; args: CompileArgs }
-  | { command: 'help' | 'version'; exit: true };
+  | {command: 'compile'; args: CompileArgs}
+  | {command: 'help' | 'version'; exit: true};
 
 /**
  * Parse argv into a command and options.
@@ -85,17 +85,17 @@ export function parseArgs(argv: string[]): ParseResult {
   if (args[0] === '--') args = args.slice(1);
   if (args.length === 0) {
     showHelp('main');
-    return { command: 'help', exit: true };
+    return {command: 'help', exit: true};
   }
 
   const first = args[0];
   if (first === '-h' || first === '--help') {
     showHelp('main');
-    return { command: 'help', exit: true };
+    return {command: 'help', exit: true};
   }
   if (first === '-V' || first === '--version') {
     showVersion();
-    return { command: 'version', exit: true };
+    return {command: 'version', exit: true};
   }
 
   if (first === 'compile') {
@@ -107,7 +107,7 @@ export function parseArgs(argv: string[]): ParseResult {
       const a = rest[i];
       if (a === '-h' || a === '--help') {
         showHelp('compile');
-        return { command: 'help', exit: true };
+        return {command: 'help', exit: true};
       }
       if (a === '-o' || a === '--out') {
         outputFile = rest[i + 1];
@@ -123,16 +123,21 @@ export function parseArgs(argv: string[]): ParseResult {
       console.error('vson compile: error: missing input file');
       console.error('');
       console.error('Usage: vson compile <input.vson> [-o <output.json>]');
-      console.error('Run \'vson compile --help\' for more information.');
+      console.error("Run 'vson compile --help' for more information.");
       process.exit(1);
     }
 
-    const out = outputFile ?? path.join(OUTPUT_DIR, `${path.basename(inputFile, path.extname(inputFile))}.json`);
-    return { command: 'compile', args: { inputFile, outputFile: out } };
+    const out =
+      outputFile ??
+      path.join(
+        OUTPUT_DIR,
+        `${path.basename(inputFile, path.extname(inputFile))}.json`,
+      );
+    return {command: 'compile', args: {inputFile, outputFile: out}};
   }
 
   console.error(`vson: unknown command '${first}'`);
   console.error('');
-  console.error('Run \'vson --help\' for usage.');
+  console.error("Run 'vson --help' for usage.");
   process.exit(1);
 }
