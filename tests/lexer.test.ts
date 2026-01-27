@@ -1,5 +1,4 @@
-import { CharStreams } from 'antlr4ts';
-import { VSONLexer } from '../src/lexer/VSONLexer';
+import { tokenize } from '../src/lexer/lexer.js';
 
 describe('Lexer', () => {
   test('lexes basic schema with required primitive fields', () => {
@@ -10,16 +9,7 @@ describe('Lexer', () => {
       }
     `;
 
-    const inputStream = CharStreams.fromString(source);
-    const lexer = new VSONLexer(inputStream);
-    const allTokens = lexer.getAllTokens();
-
-    const tokens = allTokens
-      .filter(t => t.channel === 0) // exclude hidden channel (WS)
-      .map(t => ({
-        type: lexer.vocabulary.getSymbolicName(t.type) ?? t.text,
-        value: t.text,
-      }));
+    const tokens = tokenize(source);
 
     expect(tokens).toEqual([
       { type: 'SCHEMA', value: 'schema' },

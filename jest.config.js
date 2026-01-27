@@ -18,6 +18,6 @@ export default {
     '^.+\\.jsx?$': 'babel-jest',
   },
   transformIgnorePatterns: [
-    'node_modules/(?!(antlr4)/)',
+    'node_modules/(?!(antlr4ts)/)',
   ],
 };

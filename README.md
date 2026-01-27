@@ -65,25 +65,20 @@ tests/
 Source (.vson)
     ↓
 ┌─────────────────────────────────────────────────────────────┐
-│ 1. TOKENIZE         src/lexer/lexer.ts                      │
-│    tokenize(source: string): Token[]                        │
-│    Uses ANTLR-generated VSONLexer                           │
+│ 1. PARSE            src/parser/parser.ts                    │
+│    parse(source: string): Program                           │
+│    CharStreams → VSONLexer → CommonTokenStream → VSONParser │
+│    (lexer + parser both native TypeScript via antlr4ts)     │
 └─────────────────────────────────────────────────────────────┘
     ↓
 ┌─────────────────────────────────────────────────────────────┐
-│ 2. PARSE            src/parser/parser.ts                    │
-│    Parser.parse(): Program                                  │
-│    Converts ANTLR parse tree → AST                          │
-└─────────────────────────────────────────────────────────────┘
-    ↓
-┌─────────────────────────────────────────────────────────────┐
-│ 3. EVALUATE         src/evaluator/evaluator.ts              │
+│ 2. EVALUATE         src/evaluator/evaluator.ts              │
 │    Evaluator.evaluate(ast): EvaluationContext               │
 │    Uses visitor pattern to traverse AST                     │
 └─────────────────────────────────────────────────────────────┘
     ↓
 ┌─────────────────────────────────────────────────────────────┐
-│ 4. GENERATE         src/evaluator/generator.ts              │
+│ 3. GENERATE         src/evaluator/generator.ts              │
 │    Generator.generate(context): GeneratorOutput             │
 │    Converts internal representation → JSON Schema           │
 └─────────────────────────────────────────────────────────────┘
@@ -94,9 +89,7 @@ JSON Schema (Draft 2020-12)
 **In code** (`src/index.ts`):
 ```typescript
 function compile(source: string): Record<string, object> {
-  const tokens = tokenize(source);
-  const parser = new Parser(tokens);
-  const ast = parser.parse();
+  const ast = parse(source);
   const evaluator = new Evaluator();
   const context = evaluator.evaluate(ast);
   const generator = new Generator();
@@ -104,6 +97,8 @@ function compile(source: string): Record<string, object> {
   return output.schemas;
 }
 ```
+
+**Lexer** (`src/lexer/lexer.ts`): `tokenize(source)` uses VSONLexer for tests. The main pipeline uses the lexer inside `parse()` (CharStreams → VSONLexer → TokenStream → VSONParser → AST).
 
 ---
 
