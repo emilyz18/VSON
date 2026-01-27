@@ -10,7 +10,8 @@
 ## Quick Start
 
 ```bash
-pnpm install    # Install dependencies
+pnpm install    # Install dependencies (use --no-frozen-lockfile if lockfile is stale)
+pnpm gen        # Regenerate lexer/parser (required before first build/test)
 pnpm test       # Run tests (should all pass)
 pnpm build      # Compile TypeScript
 ```
@@ -46,8 +47,8 @@ src/
 ├── index.ts          # Entry point + compile()
 ├── cli.ts            # CLI argument parsing
 ├── ast/              # AST types + visitor pattern
-├── lexer/            # Tokenization (antlr4ts-generated .ts files)
-├── parser/           # Parsing (antlr4ts-generated .ts files)
+├── lexer/            # tokenize() + VSONLexer* (generated)
+├── parser/           # Parser, parseToCST() + VSONParser* (generated)
 ├── evaluator/        # AST evaluation + JSON Schema generation
 ├── builtin/          # Built-in type mappings
 └── grammars/         # ANTLR .g4 grammar files

@@ -7,11 +7,12 @@
     "vson": "./dist/index.js"
   },
   "scripts": {
-    "build": "tsc && cp src/lexer/*.js dist/lexer/ && cp src/parser/*.js dist/parser/",
+    "build": "tsc",
     "start": "node dist/index.js",
     "dev": "tsx src/index.ts",
     "cli": "tsx src/index.ts",
     "compile:example": "pnpm dev -- compile input/user.vson -o output/user.json",
+    "pretest": "pnpm run gen || true",
     "test": "jest",
     "gen-lexer": "antlr4ts -o src/lexer -Xexact-output-dir src/grammars/VSONLexer.g4",
     "gen-parser": "antlr4ts -o src/parser -lib src/lexer -visitor -Xexact-output-dir src/grammars/VSONParser.g4",
@@ -26,7 +27,6 @@
   "license": "MIT",
   "type": "module",
   "dependencies": {
-    "antlr4": "^4.13.2",
     "antlr4ts": "0.5.0-alpha.4"
   },
   "devDependencies": {

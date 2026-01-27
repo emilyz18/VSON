@@ -14,7 +14,7 @@
 | Package Manager | pnpm | 10.28.1 | Stricter dependency management than npm/yarn |
 | Language | TypeScript | 5.0.0 | Strict mode, ES2020 target, ESM output |
 | Testing | Jest + ts-jest | 29.0.0 | Configured for ESM in `jest.config.js` |
-| Parser Generator | ANTLR 4 | 4.13.2 | Java JAR in `lib/`, generates JavaScript |
+| Parser Generator | ANTLR 4 | 4.13.2 | antlr4ts-cli generates TypeScript (no Java required) |
 | Dev Runtime | tsx | 4.7.0 | Run TypeScript directly without build step |
 | Module System | ESM | - | `"type": "module"` throughout |
 
@@ -39,16 +39,13 @@ src/
 │   └── builtin.ts        # Built-in type definitions and mappings
 └── grammars/
     ├── VSONLexer.g4      # ANTLR lexer grammar
-    ├── VSONParser.g4     # ANTLR parser grammar
-    └── .antlr/           # ANTLR intermediate files
+    └── VSONParser.g4     # ANTLR parser grammar
 
 tests/
 └── basic.test.ts         # Jest test suite
 
 input/                    # Example .vson input files
 output/                   # Compiled JSON Schema output
-lib/
-└── antlr-4.13.2-complete.jar  # ANTLR tool binary
 ```
 
 ---
@@ -118,25 +115,30 @@ Defined in `src/ast/ast.ts`:
 
 ```typescript
 interface Program {
-  type: 'Program'
-  body: Statement[]
+  type: 'Program';
+  statements: Statement[];
 }
 
 interface SchemaDeclaration {
-  type: 'SchemaDeclaration'
-  name: string
-  fields: FieldDefinition[]
+  type: 'SchemaDeclaration';
+  name: string;
+  fields: FieldDeclaration[];
 }
 
-interface FieldDefinition {
-  type: 'FieldDefinition'
-  name: string
-  fieldType: string
-  optional: boolean
+interface FieldDeclaration {
+  type: 'FieldDeclaration';
+  name: string;
+  fieldType: TypeExpression;
+  optional: boolean;
+}
+
+interface TypeExpression {
+  type: 'TypeExpression';
+  typeName: string;
 }
 ```
 
-Type guards available: `isSchemaDeclaration()`
+Type guards: `isSchemaDeclaration()`, `isFieldDeclaration()`
 
 ---
 
@@ -162,17 +164,15 @@ Defined in `src/builtin/builtin.ts`:
 
 ### Lexer (`src/grammars/VSONLexer.g4`)
 
-- Uses lexer modes: `DEFAULT_MODE`, `TEXT_MODE`
-- Tokens: `TITLE_START`, `TABLE_START`, `ROW_START`, `ROW_END`, `SEP`, `TEXT`, `WS`
+- Tokens: `LBRACE`, `RBRACE`, `COLON`, `SEMICOLON`, `STRING`, `INTEGER`, `FLOAT`, `BOOLEAN`, `SCHEMA`, `IDENTIFIER`, `FIELD`, `WS` (skipped)
 
 ### Parser (`src/grammars/VSONParser.g4`)
 
 ```antlr
-program : title table* EOF ;
-title   : TITLE_START TEXT ;
-table   : TABLE_START row (row)* ;
-row     : ROW_START (item (SEP item)*)? ROW_END ;
-item    : TEXT ;
+program: schemadecl EOF;
+schemadecl: SCHEMA IDENTIFIER LBRACE fielddef+ RBRACE;
+fielddef: FIELD COLON type SEMICOLON;
+type: STRING | INTEGER | FLOAT | BOOLEAN;
 ```
 
 ### Generation Commands
@@ -183,7 +183,7 @@ pnpm gen-parser  # Generate parser from VSONParser.g4
 pnpm gen         # Generate both
 ```
 
-Generated files output to `src/lexer/` and `src/parser/` (git-ignored).
+Uses `antlr4ts-cli`. Generated files (`VSONLexer*`, `VSONParser*`) go to `src/lexer/` and `src/parser/`; `lexer.ts` and `parser.ts` are hand-written and kept.
 
 ---
 
@@ -249,9 +249,10 @@ See **CONTRIBUTING.md** for a full CLI reference and dev workflow.
 ## Dependencies
 
 ### Production
-- `antlr4` (^4.13.2) - JavaScript runtime for ANTLR-generated parsers
+- `antlr4ts` (0.5.0-alpha.4) - TypeScript runtime for ANTLR-generated parsers
 
 ### Development
+- `antlr4ts-cli` (0.5.0-alpha.4) - Generate lexer/parser from `.g4` (no Java)
 - `typescript` (^5.0.0) - TypeScript compiler
 - `@types/node` (^20.0.0) - Node.js type definitions
 - `@types/jest` (^29.0.0) - Jest type definitions
@@ -268,10 +269,10 @@ See **CONTRIBUTING.md** for a full CLI reference and dev workflow.
 | Project structure | Complete | All directories and configs set up |
 | TypeScript config | Complete | ESM, strict mode, ES2020 target |
 | Jest testing | Complete | ESM support configured |
-| ANTLR grammars | Defined | `.g4` files ready, not yet integrated |
-| Lexer | Scaffold | Hardcoded token output |
-| Parser | Scaffold | Hardcoded AST output |
-| Evaluator | Scaffold | Hardcoded evaluation |
+| ANTLR grammars | Integrated | `antlr4ts-cli` generates lexer/parser |
+| Lexer | Functional | `tokenize()` via VSONLexer |
+| Parser | Functional | `Parser`, `parseToCST()` via VSONParser |
+| Evaluator | Functional | Visitor-based, builds EvaluationContext |
 | Generator | Functional | Produces valid JSON Schema |
 | Built-in types | Functional | All basic types mapped |
 | CLI | Functional | compile command works |
@@ -280,7 +281,6 @@ See **CONTRIBUTING.md** for a full CLI reference and dev workflow.
 
 ## Planned Features
 
-- [ ] Wire up real ANTLR-generated lexer/parser
 - [ ] Conditionals (`if` statements in schema)
 - [ ] Functions/macros for reusable patterns
 - [ ] Complex/aggregated data types (arrays, nested objects)

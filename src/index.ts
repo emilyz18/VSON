@@ -2,68 +2,13 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { CharStreams, CommonTokenStream } from 'antlr4ts';
-import { Evaluator } from './evaluator/evaluator';
-import { Generator } from './evaluator/generator';
-import { parseArgs, showHelp, showVersion } from './cli';
-import { VSONLexer } from './lexer/VSONLexer';
-import { VSONParser, ProgramContext } from './parser/VSONParser';
-import { Program, FieldDeclaration } from './ast/ast';
-
-function buildAST(programContext: ProgramContext): Program {
-  const schemadeclContext = programContext.schemadecl();
-
-  if (!schemadeclContext) {
-    return {
-      type: 'Program',
-      statements: [],
-    };
-  }
-
-  const schemaName = schemadeclContext.IDENTIFIER()?.text || '';
-  const fieldDefs = schemadeclContext.fielddef() || [];
-
-  const fields: FieldDeclaration[] = fieldDefs.map((fieldDef) => {
-    const fieldName = fieldDef.FIELD()?.text || '';
-    const typeContext = fieldDef.type();
-
-    let typeName = 'string';
-    if (typeContext.STRING()) typeName = 'string';
-    else if (typeContext.INTEGER()) typeName = 'integer';
-    else if (typeContext.FLOAT()) typeName = 'float';
-    else if (typeContext.BOOLEAN()) typeName = 'boolean';
-
-    return {
-      type: 'FieldDeclaration' as const,
-      name: fieldName,
-      fieldType: {
-        type: 'TypeExpression' as const,
-        typeName: typeName,
-      },
-      optional: false,
-    };
-  });
-
-  return {
-    type: 'Program',
-    statements: [
-      {
-        type: 'SchemaDeclaration' as const,
-        name: schemaName,
-        fields: fields,
-      },
-    ],
-  };
-}
+import { parse } from './parser/parser.js';
+import { Evaluator } from './evaluator/evaluator.js';
+import { Generator } from './evaluator/generator.js';
+import { parseArgs } from './cli.js';
 
 function compile(source: string): Record<string, object> {
-  const inputStream = CharStreams.fromString(source);
-  const lexer = new VSONLexer(inputStream);
-  const tokenStream = new CommonTokenStream(lexer);
-  const parser = new VSONParser(tokenStream);
-  const parseTree = parser.program();
-
-  const ast = buildAST(parseTree);
+  const ast = parse(source);
   const evaluator = new Evaluator();
   const context = evaluator.evaluate(ast);
   const generator = new Generator();
@@ -89,13 +34,16 @@ function runCompile(args: { inputFile: string; outputFile: string }): void {
   try {
     source = fs.readFileSync(inputFile, 'utf-8');
   } catch (e) {
-    console.error(`vson compile: error: could not read ${inputFile}: ${(e as Error).message}`);
+    console.error(
+      `vson compile: error: could not read ${inputFile}: ${(e as Error).message}`,
+    );
     process.exit(1);
   }
 
   const schemas = compile(source);
   const schemaNames = Object.keys(schemas);
-  const output = schemaNames.length === 1 ? schemas[schemaNames[0]!] : { $defs: schemas };
+  const output =
+    schemaNames.length === 1 ? schemas[schemaNames[0]!] : { $defs: schemas };
 
   const outDir = path.dirname(outputFile);
   if (outDir && !fs.existsSync(outDir)) {
@@ -105,7 +53,9 @@ function runCompile(args: { inputFile: string; outputFile: string }): void {
   try {
     fs.writeFileSync(outputFile, JSON.stringify(output, null, 2));
   } catch (e) {
-    console.error(`vson compile: error: could not write ${outputFile}: ${(e as Error).message}`);
+    console.error(
+      `vson compile: error: could not write ${outputFile}: ${(e as Error).message}`,
+    );
     process.exit(1);
   }
 
@@ -129,4 +79,4 @@ if (process.env.NODE_ENV !== 'test') {
   main();
 }
 
-export { compile };
+export { compile, parse };

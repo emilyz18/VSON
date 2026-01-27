@@ -1,4 +1,4 @@
-import {compile} from '../src/index';
+import { compile } from '../src/index.js';
 
 describe('SchemaDSL Compiler', () => {
   test('compiles basic schema', () => {
