@@ -3,6 +3,7 @@ import {
   SchemaDeclaration,
   FieldDeclaration,
   TypeExpression,
+  ComposedType,
 } from '../ast/ast.js';
 import {BaseASTVisitor} from '../ast/visitor.js';
 import {EvaluationContext, SchemaState} from './evaluator.js';
@@ -68,8 +69,16 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
     // Resolve the type to JSON Schema
     const jsonSchemaType = this.resolveType(node.fieldType);
     if (!jsonSchemaType) {
+      let typeDesc = '';
+      if (node.fieldType.type === 'TypeExpression') {
+        typeDesc = node.fieldType.typeName;
+      } else if (node.fieldType.type === 'ComposedType') {
+        typeDesc = `(composed) ${node.fieldType.schema}`; // for better error reporting
+      } else {
+        typeDesc = '(unknown type)';
+      }
       throw new Error(
-        `Unknown type: ${node.fieldType.typeName} in field ${node.name}`,
+        `Unknown type: ${typeDesc} in field ${node.name}`,
       );
     }
 
@@ -91,13 +100,21 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
   /**
    * Resolve a type expression to its JSON Schema representation.
    */
-  private resolveType(typeExpr: TypeExpression): object | undefined {
-    const typeName = typeExpr.typeName;
+  private resolveType(typeExpr: TypeExpression | ComposedType): object | undefined {
+    if (typeExpr.type === 'TypeExpression') {
+      const typeName = typeExpr.typeName;
 
-    if (!isBuiltinType(typeName)) {
-      return undefined;
+      if (!isBuiltinType(typeName)) {
+        return undefined;
+      }
+
+      return getBuiltinType(typeName);
+    } else if (typeExpr.type === 'ComposedType') {
+    // Handle composed types (references to other schemas)
+    // reference another schema
+      return { $ref: `#/schemas/${typeExpr.schema}` };
     }
 
-    return getBuiltinType(typeName);
+    return undefined;
   }
 }

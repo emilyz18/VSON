@@ -41,12 +41,21 @@ export abstract class BaseASTVisitor<T = void> implements ASTVisitor<T> {
   }
 
   visitFieldDeclaration(node: FieldDeclaration, ...args: any[]): T {
-    // Default: visit the type expression
-    this.visitTypeExpression(node.fieldType);
+    // Default: visit the type expression or composed type
+    if (node.fieldType.type === 'TypeExpression') {
+      this.visitTypeExpression(node.fieldType);
+    } else if (node.fieldType.type === 'ComposedType') {
+      this.visitComposedType(node.fieldType);
+    }
     return undefined as T;
   }
 
   visitTypeExpression(node: TypeExpression): T {
+    // Default: leaf node, no children
+    return undefined as T;
+  }
+
+  visitComposedType(node: any): T {
     // Default: leaf node, no children
     return undefined as T;
   }
