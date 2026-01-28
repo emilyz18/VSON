@@ -14,8 +14,6 @@ pnpm test tests/ast.test.ts # Run specific test files, eg. test/ast.test.ts
 pnpm compile:example  # Compile input/user.vson → output/user.json
 ```
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md) for full CLI usage.
-
 ---
 
 ## Project Structure
@@ -88,6 +86,7 @@ JSON Schema (Draft 2020-12)
 ```
 
 **In code** (`src/index.ts`):
+
 ```typescript
 function compile(source: string): Record<string, object> {
   const ast = parse(source);
@@ -117,6 +116,7 @@ schema User {
 ### ANTLR Grammar
 
 **Lexer** (`src/grammars/VSONLexer.g4`):
+
 ```antlr
 LBRACE: '{';
 RBRACE: '}';
@@ -137,6 +137,7 @@ WS: [ \r\t\n]+ -> skip;
 ```
 
 **Parser** (`src/grammars/VSONParser.g4`):
+
 ```antlr
 program: schemadecl EOF;
 schemadecl: SCHEMA IDENTIFIER LBRACE fielddef+ RBRACE;
@@ -153,25 +154,25 @@ Defined in `src/ast/ast.ts`:
 ```typescript
 interface Program {
   type: 'Program';
-  statements: Statement[];    // Currently only SchemaDeclaration
+  statements: Statement[]; // Currently only SchemaDeclaration
 }
 
 interface SchemaDeclaration {
   type: 'SchemaDeclaration';
-  name: string;               // e.g., "User"
+  name: string; // e.g., "User"
   fields: FieldDeclaration[];
 }
 
 interface FieldDeclaration {
   type: 'FieldDeclaration';
-  name: string;               // e.g., "name", "age"
+  name: string; // e.g., "name", "age"
   fieldType: TypeExpression;
-  optional: boolean;          // For future optional field support
+  optional: boolean; // For future optional field support
 }
 
 interface TypeExpression {
   type: 'TypeExpression';
-  typeName: string;           // e.g., "string", "integer"
+  typeName: string; // e.g., "string", "integer"
 }
 ```
 
@@ -194,6 +195,7 @@ interface ASTVisitor<T = void> {
 ```
 
 **Base class** provides default traversal - override methods to add custom behavior:
+
 ```typescript
 class EvaluationVisitor extends BaseASTVisitor<void> {
   override visitSchemaDeclaration(node: SchemaDeclaration): void {
@@ -209,21 +211,25 @@ class EvaluationVisitor extends BaseASTVisitor<void> {
 ### Adding a New Type
 
 1. **Add token** in `src/grammars/VSONLexer.g4`:
+
    ```antlr
    EMAIL: 'email';
    ```
 
 2. **Add to type rule** in `src/grammars/VSONParser.g4`:
+
    ```antlr
    type: STRING | INTEGER | FLOAT | BOOLEAN | EMAIL;
    ```
 
 3. **Regenerate parser** (no Java required):
+
    ```bash
    pnpm gen
    ```
 
 4. **Add mapping** in `src/builtin/builtin.ts`:
+
    ```typescript
    email: {
      jsonSchema: { type: 'string', format: 'email' },
@@ -249,16 +255,16 @@ class EvaluationVisitor extends BaseASTVisitor<void> {
 Defined in `src/builtin/builtin.ts`:
 
 | VSON Type  | JSON Schema Output                        |
-| ---------- | ----------------------------------------- |
+| ---------- | ----------------------------------------- | ------------------------------------- |
 | `string`   | `{ type: 'string' }`                      |
 | `integer`  | `{ type: 'integer' }`                     |
 | `number`   | `{ type: 'number' }`                      |
 | `boolean`  | `{ type: 'boolean' }`                     |
-<!-- | `email`    | `{ type: 'string', format: 'email' }`     |
+| <!--       | `email`                                   | `{ type: 'string', format: 'email' }` |
 | `uuid`     | `{ type: 'string', format: 'uuid' }`      |
 | `uri`      | `{ type: 'string', format: 'uri' }`       |
 | `date`     | `{ type: 'string', format: 'date' }`      |
-| `datetime` | `{ type: 'string', format: 'date-time' }` | -->
+| `datetime` | `{ type: 'string', format: 'date-time' }` | -->                                   |
 
 ---
 
@@ -309,6 +315,7 @@ pnpm gen         # Generate both
 Uses `antlr4ts-cli` to generate TypeScript files. **No Java required.**
 
 Generated files output to `src/lexer/` and `src/parser/`:
+
 - `VSONLexer.ts` - Generated lexer
 - `VSONParser.ts` - Generated parser
 - `VSONParserListener.ts` - Generated listener interface
@@ -321,6 +328,7 @@ Generated files output to `src/lexer/` and `src/parser/`:
 Target: **JSON Schema Draft 2020-12**
 
 Input:
+
 ```
 schema User {
   name: string;
@@ -329,13 +337,14 @@ schema User {
 ```
 
 Output:
+
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "name": { "type": "string" },
-    "age": { "type": "integer" }
+    "name": {"type": "string"},
+    "age": {"type": "integer"}
   },
   "required": ["name", "age"]
 }
@@ -345,15 +354,15 @@ Output:
 
 ## Scripts
 
-| Command | Description |
-|---------|-------------|
-| `pnpm install` | Install dependencies |
-| `pnpm test` | Run Jest tests |
-| `pnpm build` | Compile to `dist/` |
-| `pnpm dev -- <args>` | Run CLI without building |
-| `pnpm start -- <args>` | Run built CLI |
-| `pnpm compile:example` | Compile example file |
-| `pnpm gen` | Regenerate ANTLR lexer + parser |
+| Command                | Description                     |
+| ---------------------- | ------------------------------- |
+| `pnpm install`         | Install dependencies            |
+| `pnpm test`            | Run Jest tests                  |
+| `pnpm build`           | Compile to `dist/`              |
+| `pnpm dev -- <args>`   | Run CLI without building        |
+| `pnpm start -- <args>` | Run built CLI                   |
+| `pnpm compile:example` | Compile example file            |
+| `pnpm gen`             | Regenerate ANTLR lexer + parser |
 
 ---
 
@@ -374,15 +383,15 @@ Output:
 
 ## Technology Stack
 
-| Category | Choice | Version |
-|----------|--------|---------|
-| Package Manager | pnpm | 10.x |
-| Language | TypeScript | 5.x |
-| Parser Generator | antlr4ts | 0.5.0-alpha.4 |
-| ANTLR Runtime | antlr4ts | 0.5.0-alpha.4 |
-| Testing | Jest + ts-jest | 29.x |
-| Dev Runtime | tsx | 4.x |
-| Module System | ESM | - |
+| Category         | Choice         | Version       |
+| ---------------- | -------------- | ------------- |
+| Package Manager  | pnpm           | 10.x          |
+| Language         | TypeScript     | 5.x           |
+| Parser Generator | antlr4ts       | 0.5.0-alpha.4 |
+| ANTLR Runtime    | antlr4ts       | 0.5.0-alpha.4 |
+| Testing          | Jest + ts-jest | 29.x          |
+| Dev Runtime      | tsx            | 4.x           |
+| Module System    | ESM            | -             |
 
 > **Note:** Uses `antlr4ts` for native TypeScript ANTLR support. No Java installation required.
 

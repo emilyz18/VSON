@@ -7,7 +7,7 @@ import {
 
 /**
  * Visitor pattern interface for AST traversal.
- * 
+ *
  * This allows operations on the AST without modifying the AST node classes.
  * Each visitor implements specific behavior (evaluation, type checking, etc.)
  * while the AST nodes remain simple data structures.
