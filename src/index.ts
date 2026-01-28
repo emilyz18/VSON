@@ -40,26 +40,24 @@ function runCompile(args: { inputFile: string; outputFile: string }): void {
     process.exit(1);
   }
 
-  const schemas = compile(source);
-  const schemaNames = Object.keys(schemas);
-  const output =
-    schemaNames.length === 1 ? schemas[schemaNames[0]!] : { $defs: schemas };
-
-  const outDir = path.dirname(outputFile);
-  if (outDir && !fs.existsSync(outDir)) {
-    fs.mkdirSync(outDir, { recursive: true });
-  }
-
   try {
+    const schemas = compile(source);
+    const schemaNames = Object.keys(schemas);
+    const output =
+      schemaNames.length === 1 ? schemas[schemaNames[0]!] : { $defs: schemas };
+
+    const outDir = path.dirname(outputFile);
+    if (outDir && !fs.existsSync(outDir)) {
+      fs.mkdirSync(outDir, { recursive: true });
+    }
+
     fs.writeFileSync(outputFile, JSON.stringify(output, null, 2));
+    console.log(`✓ Compiled ${inputFile} → ${outputFile}`);
   } catch (e) {
-    console.error(
-      `vson compile: error: could not write ${outputFile}: ${(e as Error).message}`,
-    );
+    // Print only the error message, not the stack trace
+    console.error(`vson compile: error: ${(e as Error).message}`);
     process.exit(1);
   }
-
-  console.log(`✓ Compiled ${inputFile} → ${outputFile}`);
 }
 
 function main(): void {
