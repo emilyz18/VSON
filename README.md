@@ -368,16 +368,16 @@ Output:
 
 ## Key Files to Modify
 
-| Task | Files |
-|------|-------|
-| Add new token/keyword | `src/grammars/VSONLexer.g4` → `pnpm gen` |
-| Change grammar rules | `src/grammars/VSONParser.g4` → `pnpm gen` |
-| Add new AST node | `src/ast/ast.ts`, `src/ast/visitor.ts` |
-| Change how AST is built | `src/parser/parser.ts` (buildAST function) |
-| Change evaluation logic | `src/evaluator/evaluation-visitor.ts` |
-| Change JSON Schema output | `src/evaluator/generator.ts` |
-| Add new built-in type | `src/builtin/builtin.ts` |
-| Add CLI commands | `src/cli.ts`, `src/index.ts` |
+| Task                      | Files                                      |
+| ------------------------- | ------------------------------------------ |
+| Add new token/keyword     | `src/grammars/VSONLexer.g4` → `pnpm gen`   |
+| Change grammar rules      | `src/grammars/VSONParser.g4` → `pnpm gen`  |
+| Add new AST node          | `src/ast/ast.ts`, `src/ast/visitor.ts`     |
+| Change how AST is built   | `src/parser/parser.ts` (buildAST function) |
+| Change evaluation logic   | `src/evaluator/evaluation-visitor.ts`      |
+| Change JSON Schema output | `src/evaluator/generator.ts`               |
+| Add new built-in type     | `src/builtin/builtin.ts`                   |
+| Add CLI commands          | `src/cli.ts`, `src/index.ts`               |
 
 ---
 
