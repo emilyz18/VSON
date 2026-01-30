@@ -6,11 +6,8 @@
       "type": "integer"
     },
     "age": {
-      "type": "integer"
-    },
-    "paid": {
-      "type": "boolean"
+      "type": "string"
     }
   },
-  "required": ["name", "age", "paid"]
+  "required": ["name", "age"]
 }
