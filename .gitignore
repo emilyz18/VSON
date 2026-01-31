@@ -36,3 +36,7 @@ pnpm-debug.log*
 
 # TypeScript
 *.tsbuildinfo
+
+# Input/Output files
+input/*.vson
+output/*.vson
