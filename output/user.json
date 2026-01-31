@@ -3,11 +3,14 @@
   "type": "object",
   "properties": {
     "name": {
-      "type": "integer"
+      "type": "string"
+    },
+    "isHuman": {
+      "type": "boolean"
     },
     "age": {
-      "type": "string"
+      "type": "integer"
     }
   },
-  "required": ["name", "age"]
+  "required": ["name", "isHuman", "age"]
 }
