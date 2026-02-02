@@ -10,13 +10,20 @@ export interface Program extends ASTNode {
 }
 
 // Statement types
-export type Statement = SchemaDeclaration;
+export type Statement = SchemaDeclaration | Macro;
 
 // Schema declaration: schema User { ... }
 export interface SchemaDeclaration extends ASTNode {
   type: 'SchemaDeclaration';
   name: string;
   fields: FieldDeclaration[];
+}
+
+// Macro call: addOptional(...), add(...), remove(...)
+export interface Macro extends ASTNode {
+  type: 'Macro';
+  name: string;
+  arguments: Argument[];
 }
 
 // Field declaration: name: string  OR  age?: integer ONLY right now
@@ -27,6 +34,12 @@ export interface FieldDeclaration extends ASTNode {
   optional: boolean;
 }
 
+// Argument: schema name (e.g. User), field name (e.g. "key"), type name (e.g. string)
+export interface Argument extends ASTNode {
+  type: 'Argument';
+  value: string
+}
+
 // Type expression: string, integer, etc.
 export interface TypeExpression extends ASTNode {
   type: 'TypeExpression';
@@ -35,6 +48,10 @@ export interface TypeExpression extends ASTNode {
 
 export function isSchemaDeclaration(node: ASTNode): node is SchemaDeclaration {
   return node.type === 'SchemaDeclaration';
+}
+
+export function isMacro(node: ASTNode): node is Macro {
+  return node.type === 'Macro';
 }
 
 export function isFieldDeclaration(node: ASTNode): node is FieldDeclaration {

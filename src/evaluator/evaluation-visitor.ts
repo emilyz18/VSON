@@ -3,6 +3,8 @@ import {
   SchemaDeclaration,
   FieldDeclaration,
   TypeExpression,
+  Macro,
+  Argument,
 } from '../ast/ast.js';
 import {BaseASTVisitor} from '../ast/visitor.js';
 import {EvaluationContext, SchemaState} from './evaluator.js';
@@ -34,6 +36,9 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
     for (const statement of node.statements) {
       if (statement.type === 'SchemaDeclaration') {
         this.visitSchemaDeclaration(statement);
+      }
+      else if (statement.type === 'Macro') {
+        this.visitMacro(statement);
       }
     }
   }
@@ -82,10 +87,36 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
     }
   }
 
-  override visitTypeExpression(node: TypeExpression): void {
-    // Type expressions are visited as part of FieldDeclaration,
-    // but we don't need to do anything here since resolution
-    // happens in visitFieldDeclaration via resolveType()
+  override visitMacro(node: Macro): void {
+    // TODO: check order of args, validate args, and if schema exists?
+
+    // Schema name
+    // node.arguments[0].value
+    // Field name
+    // node.arguments[1].value
+    // Type name (if exists)
+    // node.arguments[2].value
+
+    // Update schema as needed
+    const schemaState = this.context.schemas[node.arguments[0].value]
+    switch (node.name) {
+      case 'add':
+        schemaState.properties[node.arguments[1].value] = this.resolveType({type: 'TypeExpression', typeName: node.arguments[2].value}) as object;
+        schemaState.required.push(node.arguments[1].value);
+        break;
+      case 'addOptional':
+        schemaState.properties[node.arguments[1].value] = this.resolveType({type: 'TypeExpression', typeName: node.arguments[2].value}) as object;
+        break;
+      case 'remove':
+        delete schemaState.properties[node.arguments[1].value];
+        if (schemaState.required.includes(node.arguments[1].value)) {
+          schemaState.required = schemaState.required.filter(prop => prop !== node.arguments[1].value);
+        }
+        
+    }
+  }
+
+  override visitArgument(node: Argument): void {
   }
 
   /**

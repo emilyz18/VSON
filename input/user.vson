@@ -1,0 +1,8 @@
+schema User {
+  name: integer;
+  age: integer;
+}
+
+add(User, "height", string);
+addOptional(User, "pp", integer);
+remove(User, "name");

@@ -8,7 +8,7 @@ import {
   SchemadeclContext,
   FielddefContext,
 } from './VSONParser.js';
-import type {Program, FieldDeclaration} from '../ast/ast.js';
+import type {Program, FieldDeclaration, Macro, Argument} from '../ast/ast.js';
 import type {Token} from '../lexer/lexer.js';
 
 export interface CSTNode {
@@ -81,6 +81,26 @@ function buildAST(programContext: ProgramContext): Program {
     },
   );
 
+  const macrocontexts = programContext.macro()
+
+  const macros: Macro[] = macrocontexts.map((macro) => {
+    const macroName = macro.macroname()?.text ?? '';
+    const args: Argument[] = macro.argumentlist()?.argument().map((arg) => {
+      let value = arg.text;
+      if (arg.STRING_ARGUMENT()) value = value.slice(1, -1); // Strip outer quotes for string args
+      return {
+        type: 'Argument',
+        value: value,
+      }
+    });
+
+    return {
+      type: 'Macro',
+      name: macroName,
+      arguments: args,
+    }
+  });
+
   return {
     type: 'Program',
     statements: [
@@ -89,6 +109,7 @@ function buildAST(programContext: ProgramContext): Program {
         name: schemaName,
         fields,
       },
+      ...macros
     ],
   };
 }
