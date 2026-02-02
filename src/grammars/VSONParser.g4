@@ -11,9 +11,10 @@ mutatestatementname: ADD_OPTIONAL
     ;
 argumentlist: argument (COMMA argument)*;
 argument: IDENTIFIER
-        | STRING_ARGUMENT
+        | string_argument
         | type
         ;
+string_argument: SQ_STRING_ARGUMENT | DQ_STRING_ARGUMENT;
 type: STRING
     | INTEGER
     | FLOAT

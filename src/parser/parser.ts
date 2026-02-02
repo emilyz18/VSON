@@ -87,7 +87,7 @@ function buildAST(programContext: ProgramContext): Program {
     const mutateStatementName = macro.mutatestatementname()?.text ?? '';
     const args: Argument[] = macro.argumentlist()?.argument().map((arg) => {
       let value = arg.text;
-      if (arg.STRING_ARGUMENT()) value = value.slice(1, -1); // Strip outer quotes for string args
+      if (arg.string_argument()) value = value.slice(1, -1); // Strip outer quotes for string args
       return {
         type: 'Argument',
         value: value,

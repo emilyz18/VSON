@@ -8,6 +8,7 @@ COLON: ':';
 SEMICOLON: ';';
 COMMA: ',';
 DOUBLE_QUOTE: '"';
+SINGLE_QUOTE: '\'';
 
 STRING: 'string';
 INTEGER: 'integer';
@@ -23,6 +24,7 @@ REMOVE: 'remove';
 IDENTIFIER: [A-Z][a-zA-Z]*;
 FIELD: [a-z][a-zA-Z]*;
 
-STRING_ARGUMENT: '"' (~["\\] | '\\' .)* '"';
+DQ_STRING_ARGUMENT: DOUBLE_QUOTE (~["\\] | '\\' .)* DOUBLE_QUOTE;
+SQ_STRING_ARGUMENT: SINGLE_QUOTE (~['\\] | '\\' .)* SINGLE_QUOTE;
 
 WS : [ \r\t\n]+ -> skip ;
