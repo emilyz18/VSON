@@ -10,9 +10,8 @@ mutatestatementname: ADD_OPTIONAL
     | REMOVE
     ;
 argumentlist: argument (COMMA argument)*;
-argument: ARGUMENT
+argument: IDENTIFIER
         | STRING_ARGUMENT
-        | IDENTIFIER
         | type
         ;
 type: STRING

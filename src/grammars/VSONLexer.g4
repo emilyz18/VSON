@@ -23,7 +23,6 @@ REMOVE: 'remove';
 IDENTIFIER: [A-Z][a-zA-Z]*;
 FIELD: [a-z][a-zA-Z]*;
 
-ARGUMENT: [a-zA-Z][a-zA-Z]*;
 STRING_ARGUMENT: '"' (~["\\] | '\\' .)* '"';
 
 WS : [ \r\t\n]+ -> skip ;
