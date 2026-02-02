@@ -5,16 +5,12 @@
     "name": {
       "type": "string"
     },
-    "phoneNumber": {
-      "type": "integer"
+    "isHuman": {
+      "type": "boolean"
     },
-    "email": {
-      "type": "string"
+    "age": {
+      "type": "integer"
     }
   },
-  "required": [
-    "name",
-    "phoneNumber",
-    "email"
-  ]
+  "required": ["name", "isHuman", "age"]
 }
