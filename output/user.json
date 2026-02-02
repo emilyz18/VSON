@@ -2,18 +2,22 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
+    "name": {
+      "type": "integer"
+    },
     "age": {
       "type": "integer"
     },
-    "height": {
+    "requiredField": {
       "type": "string"
     },
-    "pp": {
-      "type": "integer"
+    "optionalField": {
+      "type": "string"
     }
   },
   "required": [
+    "name",
     "age",
-    "height"
+    "requiredField"
   ]
 }

@@ -3,8 +3,7 @@ import {
   SchemaDeclaration,
   FieldDeclaration,
   TypeExpression,
-  Macro,
-  Argument,
+  MutableStatement,
   Statement,
 } from './ast.js';
 
@@ -18,7 +17,7 @@ import {
 export interface ASTVisitor<T = void> {
   visitProgram(node: Program): T;
   visitSchemaDeclaration(node: SchemaDeclaration): T;
-  visitMacro(node: Macro): T;
+  visitMutableStatement(node: MutableStatement): T;
   visitFieldDeclaration(node: FieldDeclaration, ...args: any[]): T;
   visitTypeExpression(node: TypeExpression): T;
 }
@@ -50,16 +49,8 @@ export abstract class BaseASTVisitor<T = void> implements ASTVisitor<T> {
     return undefined as T;
   }
 
-  visitMacro(node: Macro, ...args: any[]): T {
-    // Default: visit all arguments
-    for (const arg of node.arguments) {
-      this.visitArgument(arg);
-    }
-    return undefined as T;
-  }
-
-  visitArgument(node: Argument): T {
-    // Default: leaf node, no children
+  visitMutableStatement(node: MutableStatement): T {
+    // Default: leaf node for mutable statements
     return undefined as T;
   }
 
@@ -72,8 +63,8 @@ export abstract class BaseASTVisitor<T = void> implements ASTVisitor<T> {
   protected visitStatement(statement: Statement): T {
     if (statement.type === 'SchemaDeclaration') {
       return this.visitSchemaDeclaration(statement);
-    } else if (statement.type === 'Macro') {
-      return this.visitMacro(statement)
+    } else if (statement.type === 'MutableAdd' || statement.type === 'MutableAddOptional' || statement.type === 'MutableRemove') {
+      return this.visitMutableStatement(statement);
     }
     return undefined as T;
   }

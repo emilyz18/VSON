@@ -1,8 +1,9 @@
 schema User {
   name: integer;
   age: integer;
+  toBeRemoved: boolean;
 }
 
-add(User, "height", string);
-addOptional(User, "pp", integer);
-remove(User, "name");
+add(User, "requiredField", string);
+addOptional(User, "optionalField", string);
+remove(User, "toBeRemoved");

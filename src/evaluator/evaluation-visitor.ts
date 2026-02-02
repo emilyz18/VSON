@@ -3,8 +3,7 @@ import {
   SchemaDeclaration,
   FieldDeclaration,
   TypeExpression,
-  Macro,
-  Argument,
+  MutableStatement,
 } from '../ast/ast.js';
 import {BaseASTVisitor} from '../ast/visitor.js';
 import {EvaluationContext, SchemaState} from './evaluator.js';
@@ -37,9 +36,30 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
       if (statement.type === 'SchemaDeclaration') {
         this.visitSchemaDeclaration(statement);
       }
-      else if (statement.type === 'Macro') {
-        this.visitMacro(statement);
+      else if (statement.type === 'MutableAdd' || statement.type === 'MutableAddOptional' || statement.type === 'MutableRemove') {
+        this.visitMutableStatement(statement);
       }
+    }
+  }
+
+  override visitMutableStatement(node: MutableStatement): void {
+    const schemaState = this.context.schemas[node.schemaName];
+    if (!schemaState) {
+      throw new Error(`Schema ${node.schemaName} not found`);
+    }
+
+    switch (node.type) {
+      case 'MutableAdd':
+        schemaState.properties[node.fieldName] = this.resolveType(node.fieldType) as object;
+        schemaState.required.push(node.fieldName);
+        break;
+      case 'MutableAddOptional':
+        schemaState.properties[node.fieldName] = this.resolveType(node.fieldType) as object;
+        break;
+      case 'MutableRemove':
+        delete schemaState.properties[node.fieldName];
+        schemaState.required = schemaState.required.filter(prop => prop !== node.fieldName);
+        break;
     }
   }
 
@@ -85,38 +105,6 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
     if (!node.optional) {
       schemaState.required.push(node.name);
     }
-  }
-
-  override visitMacro(node: Macro): void {
-    // TODO: check order of args, validate args, and if schema exists?
-
-    // Schema name
-    // node.arguments[0].value
-    // Field name
-    // node.arguments[1].value
-    // Type name (if exists)
-    // node.arguments[2].value
-
-    // Update schema as needed
-    const schemaState = this.context.schemas[node.arguments[0].value]
-    switch (node.name) {
-      case 'add':
-        schemaState.properties[node.arguments[1].value] = this.resolveType({type: 'TypeExpression', typeName: node.arguments[2].value}) as object;
-        schemaState.required.push(node.arguments[1].value);
-        break;
-      case 'addOptional':
-        schemaState.properties[node.arguments[1].value] = this.resolveType({type: 'TypeExpression', typeName: node.arguments[2].value}) as object;
-        break;
-      case 'remove':
-        delete schemaState.properties[node.arguments[1].value];
-        if (schemaState.required.includes(node.arguments[1].value)) {
-          schemaState.required = schemaState.required.filter(prop => prop !== node.arguments[1].value);
-        }
-        
-    }
-  }
-
-  override visitArgument(node: Argument): void {
   }
 
   /**
