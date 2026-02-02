@@ -1,5 +1,1 @@
-schema Owner {
-    name string;
-    phoneNumber integer;
-    email: string @email;
-}
+
