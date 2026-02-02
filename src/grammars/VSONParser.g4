@@ -12,6 +12,8 @@ mutatestatementname: ADD_OPTIONAL
 argumentlist: argument (COMMA argument)*;
 argument: ARGUMENT
         | STRING_ARGUMENT
+        | IDENTIFIER
+        | type
         ;
 type: STRING
     | INTEGER
