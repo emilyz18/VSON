@@ -2,15 +2,18 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "name": {
+    "age": {
+      "type": "integer"
+    },
+    "height": {
       "type": "string"
     },
-    "isHuman": {
-      "type": "boolean"
-    },
-    "age": {
+    "pp": {
       "type": "integer"
     }
   },
-  "required": ["name", "isHuman", "age"]
+  "required": [
+    "age",
+    "height"
+  ]
 }
