@@ -5,6 +5,19 @@
 
 ---
 
+## Prerequisites
+
+- **Node.js** v20 or higher ([download](https://nodejs.org/))
+- **pnpm** v10 or higher
+
+To install pnpm:
+
+```bash
+npm install -g pnpm
+```
+
+---
+
 ## Quick Start
 
 ```bash
@@ -60,50 +73,6 @@ tests/
 
 ---
 
-## Compilation Pipeline
-
-```
-Source (.vson)
-    ↓
-┌─────────────────────────────────────────────────────────────┐
-│ 1. PARSE            src/parser/parser.ts                    │
-│    parse(source: string): Program                           │
-│    CharStreams → VSONLexer → CommonTokenStream → VSONParser │
-│    (lexer + parser both native TypeScript via antlr4ts)     │
-└─────────────────────────────────────────────────────────────┘
-    ↓
-┌─────────────────────────────────────────────────────────────┐
-│ 2. EVALUATE         src/evaluator/evaluator.ts              │
-│    Evaluator.evaluate(ast): EvaluationContext               │
-│    Uses visitor pattern to traverse AST                     │
-└─────────────────────────────────────────────────────────────┘
-    ↓
-┌─────────────────────────────────────────────────────────────┐
-│ 3. GENERATE         src/evaluator/generator.ts              │
-│    Generator.generate(context): GeneratorOutput             │
-│    Converts internal representation → JSON Schema           │
-└─────────────────────────────────────────────────────────────┘
-    ↓
-JSON Schema (Draft 2020-12)
-```
-
-**In code** (`src/index.ts`):
-
-```typescript
-function compile(source: string): Record<string, object> {
-  const ast = parse(source);
-  const evaluator = new Evaluator();
-  const context = evaluator.evaluate(ast);
-  const generator = new Generator();
-  const output = generator.generate(context);
-  return output.schemas;
-}
-```
-
-**Lexer** (`src/lexer/lexer.ts`): `tokenize(source)` uses VSONLexer for tests. The main pipeline uses the lexer inside `parse()` (CharStreams → VSONLexer → TokenStream → VSONParser → AST).
-
----
-
 ## DSL Syntax
 
 ### Current Syntax
@@ -112,217 +81,53 @@ function compile(source: string): Record<string, object> {
 schema User {
   name: string;
   age: integer;
+  toBeRemoved: boolean;
 }
+
+add(User, "email", string);
+addOptional(User, "nickname", string);
+remove(User, "toBeRemoved");
 ```
 
-### ANTLR Grammar
-
-**Lexer** (`src/grammars/VSONLexer.g4`):
-
-```antlr
-LBRACE: '{';
-RBRACE: '}';
-COLON: ':';
-SEMICOLON: ';';
-
-STRING: 'string';
-INTEGER: 'integer';
-FLOAT: 'float';
-BOOLEAN: 'boolean';
-
-SCHEMA: 'schema';
-
-IDENTIFIER: [A-Z][a-zA-Z]*;    // PascalCase (schema names)
-FIELD: [a-z][a-zA-Z]*;         // camelCase (field names)
-
-WS: [ \r\t\n]+ -> skip;
-```
-
-**Parser** (`src/grammars/VSONParser.g4`):
-
-```antlr
-program: schemadecl EOF;
-schemadecl: SCHEMA IDENTIFIER LBRACE fielddef+ RBRACE;
-fielddef: FIELD COLON type SEMICOLON;
-type: STRING | INTEGER | FLOAT | BOOLEAN;
-```
+Mutable statements (`add`, `addOptional`, `remove`) execute after schema declaration and modify the schema state. This allows post-declaration schema modification.
 
 ---
 
-## AST Types
+## Mutable State Operations
 
-Defined in `src/ast/ast.ts`:
+Mutable operations allow post-declaration schema modification. They execute sequentially after the schema declaration.
 
-```typescript
-interface Program {
-  type: 'Program';
-  statements: Statement[]; // Currently only SchemaDeclaration
+### Syntax
+
+| Operation     | Syntax                                        | Description                                  |
+| ------------- | --------------------------------------------- | -------------------------------------------- |
+| `add`         | `add(SchemaName, "fieldName", type);`         | Adds a required field to an existing schema  |
+| `addOptional` | `addOptional(SchemaName, "fieldName", type);` | Adds an optional field to an existing schema |
+| `remove`      | `remove(SchemaName, "fieldName");`            | Removes a field from an existing schema      |
+
+### Example
+
+Input:
+
+```
+schema User {
+  name: string;
 }
-
-interface SchemaDeclaration {
-  type: 'SchemaDeclaration';
-  name: string; // e.g., "User"
-  fields: FieldDeclaration[];
-}
-
-interface FieldDeclaration {
-  type: 'FieldDeclaration';
-  name: string; // e.g., "name", "age"
-  fieldType: TypeExpression;
-  optional: boolean; // For future optional field support
-}
-
-interface TypeExpression {
-  type: 'TypeExpression';
-  typeName: string; // e.g., "string", "integer"
-}
+add(User, "age", integer);
 ```
 
-**Type guards**: `isSchemaDeclaration(node)`, `isFieldDeclaration(node)`
+Output:
 
----
-
-## Visitor Pattern
-
-The evaluator uses the visitor pattern to traverse the AST. This separates traversal logic from operations.
-
-**Interface** (`src/ast/visitor.ts`):
-
-```typescript
-interface ASTVisitor<T = void> {
-  visitProgram(node: Program): T;
-  visitSchemaDeclaration(node: SchemaDeclaration): T;
-  visitFieldDeclaration(node: FieldDeclaration, ...args: any[]): T;
-  visitTypeExpression(node: TypeExpression): T;
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {"type": "string"},
+    "age": {"type": "integer"}
+  },
+  "required": ["name", "age"]
 }
 ```
-
-**Base class** provides default traversal - override methods to add custom behavior:
-
-```typescript
-class EvaluationVisitor extends BaseASTVisitor<void> {
-  override visitSchemaDeclaration(node: SchemaDeclaration): void {
-    // Custom logic here
-  }
-}
-```
-
----
-
-## Extending the Language
-
-### Adding a New Type
-
-1. **Add token** in `src/grammars/VSONLexer.g4`:
-
-   ```antlr
-   EMAIL: 'email';
-   ```
-
-2. **Add to type rule** in `src/grammars/VSONParser.g4`:
-
-   ```antlr
-   type: STRING | INTEGER | FLOAT | BOOLEAN | EMAIL;
-   ```
-
-3. **Regenerate parser** (no Java required):
-
-   ```bash
-   pnpm gen
-   ```
-
-4. **Add mapping** in `src/builtin/builtin.ts`:
-
-   ```typescript
-   email: {
-     jsonSchema: { type: 'string', format: 'email' },
-   },
-   ```
-
-5. **Update parser** in `src/parser/parser.ts` to handle new type in `buildAST()`.
-
-6. **Add tests** and run `pnpm test`.
-
-### Adding New Syntax (e.g., Optional Fields)
-
-1. **Update lexer** - add `QUESTION: '?';` token
-2. **Update parser** - modify `fielddef: FIELD QUESTION? COLON type SEMICOLON;`
-3. **Regenerate**: `pnpm gen`
-4. **Update `buildAST()`** in `src/parser/parser.ts` to detect `?` and set `optional: true`
-5. **Update evaluator** if needed (already handles `optional` field)
-
----
-
-## Built-in Types
-
-Defined in `src/builtin/builtin.ts`:
-
-| VSON Type  | JSON Schema Output                        |
-| ---------- | ----------------------------------------- | ------------------------------------- |
-| `string`   | `{ type: 'string' }`                      |
-| `integer`  | `{ type: 'integer' }`                     |
-| `number`   | `{ type: 'number' }`                      |
-| `boolean`  | `{ type: 'boolean' }`                     |
-| <!--       | `email`                                   | `{ type: 'string', format: 'email' }` |
-| `uuid`     | `{ type: 'string', format: 'uuid' }`      |
-| `uri`      | `{ type: 'string', format: 'uri' }`       |
-| `date`     | `{ type: 'string', format: 'date' }`      |
-| `datetime` | `{ type: 'string', format: 'date-time' }` | -->                                   |
-
----
-
-## ANTLR Grammar
-
-### Lexer (`src/grammars/VSONLexer.g4`)
-
-```antlr
-LBRACE: '{';
-RBRACE: '}';
-COLON: ':';
-SEMICOLON: ';';
-
-STRING: 'string';
-INTEGER: 'integer';
-FLOAT: 'float';
-BOOLEAN: 'boolean';
-
-SCHEMA: 'schema';
-
-IDENTIFIER: [A-Z][a-zA-Z]*;
-FIELD: [a-z][a-zA-Z]*;
-
-WS : [ \r\t\n]+ -> skip ;
-```
-
-### Parser (`src/grammars/VSONParser.g4`)
-
-```antlr
-program: schemadecl EOF;
-schemadecl: SCHEMA IDENTIFIER LBRACE fielddef+ RBRACE;
-fielddef: FIELD COLON type SEMICOLON;
-type: STRING
-    | INTEGER
-    | FLOAT
-    | BOOLEAN
-    ;
-```
-
-### Generation Commands
-
-```bash
-pnpm gen-lexer   # Generate lexer from VSONLexer.g4
-pnpm gen-parser  # Generate parser from VSONParser.g4
-pnpm gen         # Generate both
-```
-
-Uses `antlr4ts-cli` to generate TypeScript files. **No Java required.**
-
-Generated files output to `src/lexer/` and `src/parser/`:
-
-- `VSONLexer.ts` - Generated lexer
-- `VSONParser.ts` - Generated parser
-- `VSONParserListener.ts` - Generated listener interface
-- `VSONParserVisitor.ts` - Generated visitor interface
 
 ---
 
@@ -337,6 +142,8 @@ schema User {
   name: string;
   age: integer;
 }
+add(User, "email", string);
+addOptional(User, "nickname", string);
 ```
 
 Output:
@@ -347,9 +154,11 @@ Output:
   "type": "object",
   "properties": {
     "name": {"type": "string"},
-    "age": {"type": "integer"}
+    "age": {"type": "integer"},
+    "email": {"type": "string"},
+    "nickname": {"type": "string"}
   },
-  "required": ["name", "age"]
+  "required": ["name", "age", "email"]
 }
 ```
 
@@ -361,9 +170,6 @@ Output:
 | ---------------------- | ------------------------------- |
 | `pnpm install`         | Install dependencies            |
 | `pnpm test`            | Run Jest tests                  |
-| `pnpm build`           | Compile to `dist/`              |
-| `pnpm dev -- <args>`   | Run CLI without building        |
-| `pnpm start -- <args>` | Run built CLI                   |
 | `pnpm compile:example` | Compile example file            |
 | `pnpm gen`             | Regenerate ANTLR lexer + parser |
 
@@ -371,16 +177,17 @@ Output:
 
 ## Key Files to Modify
 
-| Task                      | Files                                      |
-| ------------------------- | ------------------------------------------ |
-| Add new token/keyword     | `src/grammars/VSONLexer.g4` → `pnpm gen`   |
-| Change grammar rules      | `src/grammars/VSONParser.g4` → `pnpm gen`  |
-| Add new AST node          | `src/ast/ast.ts`, `src/ast/visitor.ts`     |
-| Change how AST is built   | `src/parser/parser.ts` (buildAST function) |
-| Change evaluation logic   | `src/evaluator/evaluation-visitor.ts`      |
-| Change JSON Schema output | `src/evaluator/generator.ts`               |
-| Add new built-in type     | `src/builtin/builtin.ts`                   |
-| Add CLI commands          | `src/cli.ts`, `src/index.ts`               |
+| Task                      | Files                                                   |
+| ------------------------- | ------------------------------------------------------- |
+| Add new token/keyword     | `src/grammars/VSONLexer.g4` → `pnpm gen`                |
+| Change grammar rules      | `src/grammars/VSONParser.g4` → `pnpm gen`               |
+| Add new AST node          | `src/AST/ast.ts`, `src/AST/visitor.ts`                  |
+| Change how AST is built   | `src/parser/parser.ts` (buildAST function)              |
+| Change evaluation logic   | `src/evaluator/evaluation-visitor.ts`                   |
+| Change JSON Schema output | `src/evaluator/generator.ts`                            |
+| Add new built-in type     | `src/builtin/builtin.ts`                                |
+| Add CLI commands          | `src/cli.ts`, `src/index.ts`                            |
+| Add mutable operations    | `src/ast/ast.ts`, `src/evaluator/evaluation-visitor.ts` |
 
 ---
 
@@ -403,7 +210,7 @@ Output:
 ## Current Limitations
 
 - Only one schema per file
-- No optional fields (`?` syntax)
+- No inline optional fields (`?` syntax) - optional fields are supported via `addOptional()`
 - No arrays or nested objects
 - No schema references/imports
 - Limited to 4 primitive types in grammar
@@ -412,10 +219,9 @@ Output:
 
 ## Planned Features
 
-- [ ] Optional fields (`age?: integer`)
-- [ ] Multiple schemas per file
+- [x] Optional fields (via `addOptional()` - inline `age?: integer` syntax pending)
+- [x] Mutable state operations (`add`, `addOptional`, `remove`)
 - [ ] Array types (`tags: string[]`)
 - [ ] Nested objects
-- [ ] Schema references (`address: Address`)
-- [ ] Custom format types (email, uuid, uri, date)
+- [ ] Schema Composition (`address: Address`)
 - [ ] Ajv validation integration
