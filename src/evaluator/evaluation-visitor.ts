@@ -3,6 +3,7 @@ import {
   SchemaDeclaration,
   FieldDeclaration,
   TypeExpression,
+  MutableStatement,
 } from '../ast/ast.js';
 import {BaseASTVisitor} from '../ast/visitor.js';
 import {EvaluationContext, SchemaState} from './evaluator.js';
@@ -35,6 +36,30 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
       if (statement.type === 'SchemaDeclaration') {
         this.visitSchemaDeclaration(statement);
       }
+      else if (statement.type === 'MutableAdd' || statement.type === 'MutableAddOptional' || statement.type === 'MutableRemove') {
+        this.visitMutableStatement(statement);
+      }
+    }
+  }
+
+  override visitMutableStatement(node: MutableStatement): void {
+    const schemaState = this.context.schemas[node.schemaName];
+    if (!schemaState) {
+      throw new Error(`Schema ${node.schemaName} not found`);
+    }
+
+    switch (node.type) {
+      case 'MutableAdd':
+        schemaState.properties[node.fieldName] = this.resolveType(node.fieldType) as object;
+        schemaState.required.push(node.fieldName);
+        break;
+      case 'MutableAddOptional':
+        schemaState.properties[node.fieldName] = this.resolveType(node.fieldType) as object;
+        break;
+      case 'MutableRemove':
+        delete schemaState.properties[node.fieldName];
+        schemaState.required = schemaState.required.filter(prop => prop !== node.fieldName);
+        break;
     }
   }
 
@@ -80,12 +105,6 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
     if (!node.optional) {
       schemaState.required.push(node.name);
     }
-  }
-
-  override visitTypeExpression(node: TypeExpression): void {
-    // Type expressions are visited as part of FieldDeclaration,
-    // but we don't need to do anything here since resolution
-    // happens in visitFieldDeclaration via resolveType()
   }
 
   /**

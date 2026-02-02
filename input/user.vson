@@ -1,0 +1,9 @@
+schema User {
+  name: integer;
+  age: integer;
+  toBeRemoved: boolean;
+}
+
+add(User, "requiredField", string);
+addOptional(User, "optionalField", string);
+remove(User, "toBeRemoved");
