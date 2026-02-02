@@ -109,8 +109,15 @@ function compile(source: string): Record<string, object> {
 schema User {
   name: string;
   age: integer;
+  toBeRemoved: boolean;
 }
+
+add(User, "email", string);
+addOptional(User, "nickname", string);
+remove(User, "toBeRemoved");
 ```
+
+Mutable statements (`add`, `addOptional`, `remove`) execute after schema declaration and modify the schema state. This allows post-declaration schema modification.
 
 ### ANTLR Grammar
 
@@ -119,8 +126,12 @@ schema User {
 ```antlr
 LBRACE: '{';
 RBRACE: '}';
+LPAREN: '(';
+RPAREN: ')';
 COLON: ':';
 SEMICOLON: ';';
+COMMA: ',';
+DOUBLE_QUOTE: '"';
 
 STRING: 'string';
 INTEGER: 'integer';
@@ -128,9 +139,13 @@ FLOAT: 'float';
 BOOLEAN: 'boolean';
 
 SCHEMA: 'schema';
+MACRO_ADD_OPTIONAL: 'addOptional';
+MACRO_ADD: 'add';
+MACRO_REMOVE: 'remove';
 
 IDENTIFIER: [A-Z][a-zA-Z]*;    // PascalCase (schema names)
 FIELD: [a-z][a-zA-Z]*;         // camelCase (field names)
+STRING_ARGUMENT: '"' (~["\\\] | '\\' .)* '"';  // Quoted string arguments
 
 WS: [ \r\t\n]+ -> skip;
 ```
@@ -138,10 +153,15 @@ WS: [ \r\t\n]+ -> skip;
 **Parser** (`src/grammars/VSONParser.g4`):
 
 ```antlr
-program: schemadecl EOF;
+program: schemadecl mutableStatement* EOF;
 schemadecl: SCHEMA IDENTIFIER LBRACE fielddef+ RBRACE;
 fielddef: FIELD COLON type SEMICOLON;
 type: STRING | INTEGER | FLOAT | BOOLEAN;
+
+mutableStatement: mutableAdd | mutableAddOptional | mutableRemove;
+mutableAdd: MACRO_ADD LPAREN IDENTIFIER COMMA STRING_ARGUMENT COMMA type RPAREN SEMICOLON;
+mutableAddOptional: MACRO_ADD_OPTIONAL LPAREN IDENTIFIER COMMA STRING_ARGUMENT COMMA type RPAREN SEMICOLON;
+mutableRemove: MACRO_REMOVE LPAREN IDENTIFIER COMMA STRING_ARGUMENT RPAREN SEMICOLON;
 ```
 
 ---
@@ -153,8 +173,11 @@ Defined in `src/AST/ast.ts`:
 ```typescript
 interface Program {
   type: 'Program';
-  statements: Statement[]; // Currently only SchemaDeclaration
+  statements: Statement[];
 }
+
+type Statement = SchemaDeclaration | MutableStatement;
+type MutableStatement = MutableAdd | MutableAddOptional | MutableRemove;
 
 interface SchemaDeclaration {
   type: 'SchemaDeclaration';
@@ -173,9 +196,29 @@ interface TypeExpression {
   type: 'TypeExpression';
   typeName: string; // e.g., "string", "integer"
 }
+
+interface MutableAdd {
+  type: 'MutableAdd';
+  schemaName: string;
+  fieldName: string;
+  fieldType: TypeExpression;
+}
+
+interface MutableAddOptional {
+  type: 'MutableAddOptional';
+  schemaName: string;
+  fieldName: string;
+  fieldType: TypeExpression;
+}
+
+interface MutableRemove {
+  type: 'MutableRemove';
+  schemaName: string;
+  fieldName: string;
+}
 ```
 
-**Type guards**: `isSchemaDeclaration(node)`, `isFieldDeclaration(node)`
+**Type guards**: `isSchemaDeclaration(node)`, `isFieldDeclaration(node)`, `isMutableStatement(node)`, `isMutableAdd(node)`, `isMutableAddOptional(node)`, `isMutableRemove(node)`
 
 ---
 
@@ -191,6 +234,7 @@ interface ASTVisitor<T = void> {
   visitSchemaDeclaration(node: SchemaDeclaration): T;
   visitFieldDeclaration(node: FieldDeclaration, ...args: any[]): T;
   visitTypeExpression(node: TypeExpression): T;
+  visitMutableStatement(node: MutableStatement): T;
 }
 ```
 
@@ -201,7 +245,94 @@ class EvaluationVisitor extends BaseASTVisitor<void> {
   override visitSchemaDeclaration(node: SchemaDeclaration): void {
     // Custom logic here
   }
+
+  override visitMutableStatement(node: MutableStatement): void {
+    const schemaState = this.context.schemas[node.schemaName];
+
+    switch (node.type) {
+      case 'MutableAdd':
+        schemaState.properties[node.fieldName] = resolveType(node.fieldType);
+        schemaState.required.push(node.fieldName);
+        break;
+      case 'MutableAddOptional':
+        schemaState.properties[node.fieldName] = resolveType(node.fieldType);
+        break;
+      case 'MutableRemove':
+        delete schemaState.properties[node.fieldName];
+        schemaState.required = schemaState.required.filter(p => p !== node.fieldName);
+        break;
+    }
+  }
 }
+```
+
+---
+
+## Mutable State Operations
+
+Mutable operations allow post-declaration schema modification. They execute sequentially after the schema declaration.
+
+### Syntax
+
+| Operation | Syntax | Description |
+|-----------|--------|-------------|
+| `add` | `add(SchemaName, "fieldName", type);` | Adds a required field to an existing schema |
+| `addOptional` | `addOptional(SchemaName, "fieldName", type);` | Adds an optional field to an existing schema |
+| `remove` | `remove(SchemaName, "fieldName");` | Removes a field from an existing schema |
+
+### Example
+
+Input:
+
+```
+schema User {
+  name: string;
+}
+add(User, "age", integer);
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {"type": "string"},
+    "age": {"type": "integer"}
+  },
+  "required": ["name", "age"]
+}
+```
+
+### Execution Flow
+
+```mermaid
+sequenceDiagram
+    participant Source as VSON Source
+    participant Parser as Parser
+    participant AST as AST
+    participant Evaluator as Evaluator
+    participant Schema as Schema State
+
+    Source->>Parser: schema User { name: string; }
+    Parser->>AST: Create SchemaDeclaration
+    AST->>Evaluator: Visit SchemaDeclaration
+    Evaluator->>Schema: Initialize { name: string }
+
+    Source->>Parser: add(User, "age", integer);
+    Parser->>AST: Create MutableAdd
+    AST->>Evaluator: Visit MutableAdd
+    Evaluator->>Schema: Add age to properties & required
+
+    Source->>Parser: addOptional(User, "email", string);
+    Parser->>AST: Create MutableAddOptional
+    AST->>Evaluator: Visit MutableAddOptional
+    Evaluator->>Schema: Add email to properties only
+
+    Source->>Parser: remove(User, "name");
+    Parser->>AST: Create MutableRemove
+    AST->>Evaluator: Visit MutableRemove
+    Evaluator->>Schema: Remove name from properties & required
 ```
 
 ---
@@ -275,8 +406,12 @@ Defined in `src/builtin/builtin.ts`:
 ```antlr
 LBRACE: '{';
 RBRACE: '}';
+LPAREN: '(';
+RPAREN: ')';
 COLON: ':';
 SEMICOLON: ';';
+COMMA: ',';
+DOUBLE_QUOTE: '"';
 
 STRING: 'string';
 INTEGER: 'integer';
@@ -284,9 +419,13 @@ FLOAT: 'float';
 BOOLEAN: 'boolean';
 
 SCHEMA: 'schema';
+MACRO_ADD_OPTIONAL: 'addOptional';
+MACRO_ADD: 'add';
+MACRO_REMOVE: 'remove';
 
 IDENTIFIER: [A-Z][a-zA-Z]*;
 FIELD: [a-z][a-zA-Z]*;
+STRING_ARGUMENT: '"' (~["\\\] | '\\' .)* '"';
 
 WS : [ \r\t\n]+ -> skip ;
 ```
@@ -294,7 +433,7 @@ WS : [ \r\t\n]+ -> skip ;
 ### Parser (`src/grammars/VSONParser.g4`)
 
 ```antlr
-program: schemadecl EOF;
+program: schemadecl mutableStatement* EOF;
 schemadecl: SCHEMA IDENTIFIER LBRACE fielddef+ RBRACE;
 fielddef: FIELD COLON type SEMICOLON;
 type: STRING
@@ -302,6 +441,11 @@ type: STRING
     | FLOAT
     | BOOLEAN
     ;
+
+mutableStatement: mutableAdd | mutableAddOptional | mutableRemove;
+mutableAdd: MACRO_ADD LPAREN IDENTIFIER COMMA STRING_ARGUMENT COMMA type RPAREN SEMICOLON;
+mutableAddOptional: MACRO_ADD_OPTIONAL LPAREN IDENTIFIER COMMA STRING_ARGUMENT COMMA type RPAREN SEMICOLON;
+mutableRemove: MACRO_REMOVE LPAREN IDENTIFIER COMMA STRING_ARGUMENT RPAREN SEMICOLON;
 ```
 
 ### Generation Commands
@@ -334,6 +478,8 @@ schema User {
   name: string;
   age: integer;
 }
+add(User, "email", string);
+addOptional(User, "nickname", string);
 ```
 
 Output:
@@ -344,9 +490,11 @@ Output:
   "type": "object",
   "properties": {
     "name": {"type": "string"},
-    "age": {"type": "integer"}
+    "age": {"type": "integer"},
+    "email": {"type": "string"},
+    "nickname": {"type": "string"}
   },
-  "required": ["name", "age"]
+  "required": ["name", "age", "email"]
 }
 ```
 
@@ -378,6 +526,7 @@ Output:
 | Change JSON Schema output | `src/evaluator/generator.ts`               |
 | Add new built-in type     | `src/builtin/builtin.ts`                   |
 | Add CLI commands          | `src/cli.ts`, `src/index.ts`               |
+| Add mutable operations    | `src/ast/ast.ts`, `src/evaluator/evaluation-visitor.ts` |
 
 ---
 
@@ -400,7 +549,7 @@ Output:
 ## Current Limitations
 
 - Only one schema per file
-- No optional fields (`?` syntax)
+- No inline optional fields (`?` syntax) - optional fields are supported via `addOptional()`
 - No arrays or nested objects
 - No schema references/imports
 - Limited to 4 primitive types in grammar
@@ -409,7 +558,8 @@ Output:
 
 ## Planned Features
 
-- [ ] Optional fields (`age?: integer`)
+- [x] Optional fields (via `addOptional()` - inline `age?: integer` syntax pending)
+- [x] Mutable state operations (`add`, `addOptional`, `remove`)
 - [ ] Multiple schemas per file
 - [ ] Array types (`tags: string[]`)
 - [ ] Nested objects
