@@ -3,7 +3,7 @@ import {
   SchemaDeclaration,
   FieldDeclaration,
   TypeExpression,
-  Macro,
+  MutateStatement,
   Argument,
   Statement,
 } from './ast.js';
@@ -18,7 +18,7 @@ import {
 export interface ASTVisitor<T = void> {
   visitProgram(node: Program): T;
   visitSchemaDeclaration(node: SchemaDeclaration): T;
-  visitMacro(node: Macro): T;
+  visitMutateStatement(node: MutateStatement): T;
   visitFieldDeclaration(node: FieldDeclaration, ...args: any[]): T;
   visitTypeExpression(node: TypeExpression): T;
 }
@@ -50,7 +50,7 @@ export abstract class BaseASTVisitor<T = void> implements ASTVisitor<T> {
     return undefined as T;
   }
 
-  visitMacro(node: Macro, ...args: any[]): T {
+  visitMutateStatement(node: MutateStatement, ...args: any[]): T {
     // Default: visit all arguments
     for (const arg of node.arguments) {
       this.visitArgument(arg);
@@ -72,8 +72,8 @@ export abstract class BaseASTVisitor<T = void> implements ASTVisitor<T> {
   protected visitStatement(statement: Statement): T {
     if (statement.type === 'SchemaDeclaration') {
       return this.visitSchemaDeclaration(statement);
-    } else if (statement.type === 'Macro') {
-      return this.visitMacro(statement)
+    } else if (statement.type === 'MutateStatement') {
+      return this.visitMutateStatement(statement)
     }
     return undefined as T;
   }

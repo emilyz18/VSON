@@ -16,9 +16,9 @@ BOOLEAN: 'boolean';
 
 SCHEMA: 'schema';
 
-MACRO_ADD_OPTIONAL: 'addOptional';
-MACRO_ADD: 'add';
-MACRO_REMOVE: 'remove';
+ADD_OPTIONAL: 'addOptional';
+ADD: 'add';
+REMOVE: 'remove';
 
 IDENTIFIER: [A-Z][a-zA-Z]*;
 FIELD: [a-z][a-zA-Z]*;

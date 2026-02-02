@@ -1,13 +1,13 @@
 parser grammar VSONParser;
 options { tokenVocab=VSONLexer; }
 
-program: schemadecl macro* EOF;
+program: schemadecl mutatestatement* EOF;
 schemadecl: SCHEMA IDENTIFIER LBRACE fielddef+ RBRACE;
 fielddef: FIELD COLON type SEMICOLON;
-macro: macroname LPAREN argumentlist RPAREN SEMICOLON;
-macroname: MACRO_ADD_OPTIONAL
-    | MACRO_ADD
-    | MACRO_REMOVE
+mutatestatement: mutatestatementname LPAREN argumentlist RPAREN SEMICOLON;
+mutatestatementname: ADD_OPTIONAL
+    | ADD
+    | REMOVE
     ;
 argumentlist: argument (COMMA argument)*;
 argument: ARGUMENT

@@ -3,7 +3,7 @@ import {
   SchemaDeclaration,
   FieldDeclaration,
   TypeExpression,
-  Macro,
+  MutateStatement,
   Argument,
 } from '../ast/ast.js';
 import {BaseASTVisitor} from '../ast/visitor.js';
@@ -37,8 +37,8 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
       if (statement.type === 'SchemaDeclaration') {
         this.visitSchemaDeclaration(statement);
       }
-      else if (statement.type === 'Macro') {
-        this.visitMacro(statement);
+      else if (statement.type === 'MutateStatement') {
+        this.visitMutateStatement(statement);
       }
     }
   }
@@ -87,7 +87,7 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
     }
   }
 
-  override visitMacro(node: Macro): void {
+  override visitMutateStatement(node: MutateStatement): void {
     // TODO: check order of args, validate args, and if schema exists?
 
     // Schema name

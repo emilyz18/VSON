@@ -10,7 +10,7 @@ export interface Program extends ASTNode {
 }
 
 // Statement types
-export type Statement = SchemaDeclaration | Macro;
+export type Statement = SchemaDeclaration | MutateStatement;
 
 // Schema declaration: schema User { ... }
 export interface SchemaDeclaration extends ASTNode {
@@ -19,9 +19,9 @@ export interface SchemaDeclaration extends ASTNode {
   fields: FieldDeclaration[];
 }
 
-// Macro call: addOptional(...), add(...), remove(...)
-export interface Macro extends ASTNode {
-  type: 'Macro';
+// Built-in mutate call: addOptional(...), add(...), remove(...)
+export interface MutateStatement extends ASTNode {
+  type: 'MutateStatement';
   name: string;
   arguments: Argument[];
 }
@@ -50,7 +50,7 @@ export function isSchemaDeclaration(node: ASTNode): node is SchemaDeclaration {
   return node.type === 'SchemaDeclaration';
 }
 
-export function isMacro(node: ASTNode): node is Macro {
+export function isMacro(node: ASTNode): node is MutateStatement {
   return node.type === 'Macro';
 }
 
