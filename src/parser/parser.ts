@@ -7,8 +7,10 @@ import {
   ProgramContext,
   SchemadeclContext,
   FielddefContext,
+  TypeContext,
+  MutableStatementContext,
 } from './VSONParser.js';
-import type {Program, FieldDeclaration, Macro, Argument} from '../ast/ast.js';
+import type {Program, FieldDeclaration, MutableStatement, MutableAdd, MutableAddOptional, MutableRemove, TypeExpression} from '../ast/ast.js';
 import type {Token} from '../lexer/lexer.js';
 
 export interface CSTNode {
@@ -45,6 +47,19 @@ function cstFromTree(
   };
 }
 
+function parseType(typeContext: TypeContext): TypeExpression {
+  let typeName = 'string';
+  if (typeContext.STRING()) typeName = 'string';
+  else if (typeContext.INTEGER()) typeName = 'integer';
+  else if (typeContext.FLOAT()) typeName = 'float';
+  else if (typeContext.BOOLEAN()) typeName = 'boolean';
+
+  return {
+    type: 'TypeExpression',
+    typeName,
+  };
+}
+
 function buildAST(programContext: ProgramContext): Program {
   const schemadeclContext = programContext.schemadecl();
 
@@ -63,42 +78,69 @@ function buildAST(programContext: ProgramContext): Program {
       const fieldName = fieldDef.FIELD()?.text ?? '';
       const typeContext = fieldDef.type();
 
-      let typeName = 'string';
-      if (typeContext.STRING()) typeName = 'string';
-      else if (typeContext.INTEGER()) typeName = 'integer';
-      else if (typeContext.FLOAT()) typeName = 'float';
-      else if (typeContext.BOOLEAN()) typeName = 'boolean';
-
       return {
         type: 'FieldDeclaration',
         name: fieldName,
-        fieldType: {
-          type: 'TypeExpression',
-          typeName,
-        },
+        fieldType: parseType(typeContext),
         optional: false,
       };
     },
   );
 
-  const macrocontexts = programContext.macro()
+  const mutableStatements: MutableStatement[] = programContext.mutableStatement().map((stmt: MutableStatementContext) => {
+    const addCtx = stmt.mutableAdd();
+    const addOptionalCtx = stmt.mutableAddOptional();
+    const removeCtx = stmt.mutableRemove();
 
-  const macros: Macro[] = macrocontexts.map((macro) => {
-    const macroName = macro.macroname()?.text ?? '';
-    const args: Argument[] = macro.argumentlist()?.argument().map((arg) => {
-      let value = arg.text;
-      if (arg.STRING_ARGUMENT()) value = value.slice(1, -1); // Strip outer quotes for string args
+    if (addCtx) {
+      const schemaName = addCtx.IDENTIFIER()?.text;
+      const fieldNameRaw = addCtx.STRING_ARGUMENT()?.text;
+      const typeCtx = addCtx.type();
+
+      if (!schemaName) throw new Error('MutableAdd is missing schema name');
+      if (!fieldNameRaw) throw new Error('MutableAdd is missing field name');
+      if (!typeCtx) throw new Error('MutableAdd is missing field type');
+
       return {
-        type: 'Argument',
-        value: value,
-      }
-    });
-
-    return {
-      type: 'Macro',
-      name: macroName,
-      arguments: args,
+        type: 'MutableAdd',
+        schemaName,
+        fieldName: fieldNameRaw.slice(1, -1),
+        fieldType: parseType(typeCtx),
+      } as MutableAdd;
     }
+
+    if (addOptionalCtx) {
+      const schemaName = addOptionalCtx.IDENTIFIER()?.text;
+      const fieldNameRaw = addOptionalCtx.STRING_ARGUMENT()?.text;
+      const typeCtx = addOptionalCtx.type();
+
+      if (!schemaName) throw new Error('MutableAddOptional is missing schema name');
+      if (!fieldNameRaw) throw new Error('MutableAddOptional is missing field name');
+      if (!typeCtx) throw new Error('MutableAddOptional is missing field type');
+
+      return {
+        type: 'MutableAddOptional',
+        schemaName,
+        fieldName: fieldNameRaw.slice(1, -1),
+        fieldType: parseType(typeCtx),
+      } as MutableAddOptional;
+    }
+
+    if (removeCtx) {
+      const schemaName = removeCtx.IDENTIFIER()?.text;
+      const fieldNameRaw = removeCtx.STRING_ARGUMENT()?.text;
+
+      if (!schemaName) throw new Error('MutableRemove is missing schema name');
+      if (!fieldNameRaw) throw new Error('MutableRemove is missing field name');
+
+      return {
+        type: 'MutableRemove',
+        schemaName,
+        fieldName: fieldNameRaw.slice(1, -1),
+      } as MutableRemove;
+    }
+
+    throw new Error('Unknown mutable statement type');
   });
 
   return {
@@ -109,7 +151,7 @@ function buildAST(programContext: ProgramContext): Program {
         name: schemaName,
         fields,
       },
-      ...macros
+      ...mutableStatements
     ],
   };
 }
