@@ -9,8 +9,11 @@
 
 ```bash
 pnpm install          # Install dependencies
-pnpm test             # Run tests (3/3 should pass)
+pnpm test             # Run tests
+pnpm test tests/ast.test.ts # Run specific test files, eg. tests/ast.test.ts
 pnpm compile:example  # Compile input/user.vson → output/user.json
+pnpm gen             # Run ANTLR files
+
 ```
 
 ---
@@ -148,7 +151,7 @@ type: STRING | INTEGER | FLOAT | BOOLEAN;
 
 ## AST Types
 
-Defined in `src/AST/ast.ts`:
+Defined in `src/ast/ast.ts`:
 
 ```typescript
 interface Program {
@@ -183,7 +186,7 @@ interface TypeExpression {
 
 The evaluator uses the visitor pattern to traverse the AST. This separates traversal logic from operations.
 
-**Interface** (`src/AST/visitor.ts`):
+**Interface** (`src/ast/visitor.ts`):
 
 ```typescript
 interface ASTVisitor<T = void> {
@@ -372,7 +375,7 @@ Output:
 | ------------------------- | ------------------------------------------ |
 | Add new token/keyword     | `src/grammars/VSONLexer.g4` → `pnpm gen`   |
 | Change grammar rules      | `src/grammars/VSONParser.g4` → `pnpm gen`  |
-| Add new AST node          | `src/AST/ast.ts`, `src/AST/visitor.ts`     |
+| Add new AST node          | `src/ast/ast.ts`, `src/ast/visitor.ts`     |
 | Change how AST is built   | `src/parser/parser.ts` (buildAST function) |
 | Change evaluation logic   | `src/evaluator/evaluation-visitor.ts`      |
 | Change JSON Schema output | `src/evaluator/generator.ts`               |
