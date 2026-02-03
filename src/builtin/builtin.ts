@@ -9,6 +9,9 @@ const BUILTIN_TYPES: Record<string, BuiltinType> = {
   integer: {
     jsonSchema: {type: 'integer'},
   },
+  float: {
+    jsonSchema: {type: 'number'},
+  },
   number: {
     jsonSchema: {type: 'number'},
   },
