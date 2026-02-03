@@ -12,11 +12,14 @@
     "dev": "tsx src/index.ts",
     "cli": "tsx src/index.ts",
     "compile:example": "pnpm dev -- compile input/user.vson -o output/user.json",
-    "pretest": "pnpm run gen || true",
+    "pretest": "tsx scripts/pretest.ts",
     "test": "jest",
     "gen-lexer": "antlr4ts -o src/lexer -Xexact-output-dir src/grammars/VSONLexer.g4",
     "gen-parser": "antlr4ts -o src/parser -lib src/lexer -visitor -Xexact-output-dir src/grammars/VSONParser.g4",
-    "gen": "pnpm run gen-lexer && pnpm run gen-parser"
+    "gen:patch": "tsx scripts/gen-patch.ts",
+    "gen": "pnpm run gen-lexer && pnpm run gen-parser && pnpm run gen:patch",
+    "check": "tsx scripts/check.ts",
+    "check:conflicts": "tsx scripts/check-conflicts.ts"
   },
   "repository": {
     "type": "git",

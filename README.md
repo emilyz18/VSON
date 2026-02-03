@@ -47,7 +47,7 @@ src/
 │   └── VSONLexer.ts        # ANTLR-generated TypeScript (do not edit)
 │
 ├── parser/
-│   ├── parser.ts           # Parser class, buildAST()
+│   ├── parser.ts           # parse(), parseToCST(), Parser class
 │   ├── VSONParser.ts       # ANTLR-generated TypeScript (do not edit)
 │   ├── VSONParserListener.ts   # ANTLR-generated listener (do not edit)
 │   └── VSONParserVisitor.ts    # ANTLR-generated visitor (do not edit)
@@ -59,7 +59,7 @@ src/
 ├── evaluator/
 │   ├── evaluator.ts        # Evaluator class, EvaluationContext
 │   ├── evaluation-visitor.ts   # Visitor that builds context from AST
-│   ├── type-check-visitor.ts   # Type checking visitor
+│   ├── type-check-visitor.ts   # Example type-check visitor (optional)
 │   └── generator.ts        # Converts context → JSON Schema
 │
 └── builtin/
@@ -68,6 +68,7 @@ src/
 tests/
 ├── lexer.test.ts           # Token output tests
 ├── parser.test.ts          # CST structure tests
+├── ast.test.ts             # AST / parse() error handling and shape
 └── basic.test.ts           # End-to-end compile() tests
 ```
 
@@ -89,7 +90,7 @@ addOptional(User, "nickname", string);
 remove(User, "toBeRemoved");
 ```
 
-Mutable statements (`add`, `addOptional`, `remove`) execute after schema declaration and modify the schema state. This allows post-declaration schema modification.
+**Built-in types** (`src/builtin/builtin.ts`): `string`, `integer`, `float`, `number`, `boolean` → JSON Schema types. Mutable statements (`add`, `addOptional`, `remove`) run after the schema declaration and modify the schema state.
 
 ---
 
@@ -166,12 +167,18 @@ Output:
 
 ## Scripts
 
-| Command                | Description                     |
-| ---------------------- | ------------------------------- |
-| `pnpm install`         | Install dependencies            |
-| `pnpm test`            | Run Jest tests                  |
-| `pnpm compile:example` | Compile example file            |
-| `pnpm gen`             | Regenerate ANTLR lexer + parser |
+| Command                | Description                                                |
+| ---------------------- | ---------------------------------------------------------- |
+| `pnpm install`         | Install dependencies                                       |
+| `pnpm test`            | Run Jest tests (pretest runs scripts/pretest.ts first)     |
+| `pnpm build`           | Compile TypeScript to `dist/`                              |
+| `pnpm dev -- <args>`   | Run CLI without building (e.g. `pnpm dev -- compile ...`)  |
+| `pnpm start -- <args>` | Run built CLI (`node dist/index.js`)                       |
+| `pnpm compile:example` | Compile `input/user.vson` → `output/user.json`             |
+| `pnpm gen`             | Regenerate lexer/parser (run manually if you change grammars; requires Java). Not used by other scripts. |
+| `pnpm check`           | Full validation: build, test, compile:example, conflicts, strict TS. **No Java** — scripts do not run or require Java. |
+
+> **Note:** All scripts are cross-platform and work on Windows, macOS, and Linux.
 
 ---
 
@@ -181,7 +188,7 @@ Output:
 | ------------------------- | ------------------------------------------------------- |
 | Add new token/keyword     | `src/grammars/VSONLexer.g4` → `pnpm gen`                |
 | Change grammar rules      | `src/grammars/VSONParser.g4` → `pnpm gen`               |
-| Add new AST node          | `src/AST/ast.ts`, `src/AST/visitor.ts`                  |
+| Add new AST node          | `src/ast/ast.ts`, `src/ast/visitor.ts`                  |
 | Change how AST is built   | `src/parser/parser.ts` (buildAST function)              |
 | Change evaluation logic   | `src/evaluator/evaluation-visitor.ts`                   |
 | Change JSON Schema output | `src/evaluator/generator.ts`                            |
@@ -203,7 +210,7 @@ Output:
 | Dev Runtime      | tsx            | 4.x           |
 | Module System    | ESM            | -             |
 
-> **Note:** Uses `antlr4ts` for native TypeScript ANTLR support. No Java installation required.
+> **Note:** **Lexer and parser use only native TypeScript and antlr4ts** — no Java at runtime. **Scripts do not run or require Java.** All scripts (`scripts/*.ts`) are in TypeScript and run via tsx. To regenerate lexer/parser after grammar changes, run `pnpm gen` manually (that command uses Java via antlr4ts-cli). `pnpm check` works the same on Windows, macOS, and Linux.
 
 ---
 

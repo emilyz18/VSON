@@ -1,4 +1,4 @@
-import { parse } from '../src/parser/parser';
+import { parse } from '../src/parser/parser.js';
 
 describe('AST Error Handling', () => {
   it('throws an error on empty input', () => {

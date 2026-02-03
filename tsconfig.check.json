@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noUnusedLocals": true,
+    "noUnusedParameters": true
+  },
+  "exclude": [
+    "node_modules",
+    "dist",
+    "tests",
+    "src/lexer/VSONLexer.ts",
+    "src/parser/VSONParser.ts",
+    "src/parser/VSONParserListener.ts",
+    "src/parser/VSONParserVisitor.ts"
+  ]
+}
