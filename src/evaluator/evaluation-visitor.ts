@@ -42,6 +42,12 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
     }
   }
 
+  /**
+   * Mutable state: statements run in source order and modify the schema.
+   * - MutableAdd: add a required property.
+   * - MutableAddOptional: add an optional property (not in required[]).
+   * - MutableRemove: remove the property and its entry in required[].
+   */
   override visitMutableStatement(node: MutableStatement): void {
     const schemaState = this.context.schemas[node.schemaName];
     if (!schemaState) {

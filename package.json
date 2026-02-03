@@ -12,14 +12,14 @@
     "dev": "tsx src/index.ts",
     "cli": "tsx src/index.ts",
     "compile:example": "pnpm dev -- compile input/user.vson -o output/user.json",
-    "pretest": "pnpm run gen || true",
+    "pretest": "tsx scripts/pretest.ts",
     "test": "jest",
     "gen-lexer": "antlr4ts -o src/lexer -Xexact-output-dir src/grammars/VSONLexer.g4",
     "gen-parser": "antlr4ts -o src/parser -lib src/lexer -visitor -Xexact-output-dir src/grammars/VSONParser.g4",
-    "gen:patch": "for f in src/lexer/VSONLexer.ts src/parser/VSONParser.ts src/parser/VSONParserListener.ts src/parser/VSONParserVisitor.ts; do if [ -f \"$f\" ] && ! grep -q '@ts-nocheck' \"$f\"; then echo '// @ts-nocheck' | cat - \"$f\" > temp && mv temp \"$f\"; fi; done",
+    "gen:patch": "tsx scripts/gen-patch.ts",
     "gen": "pnpm run gen-lexer && pnpm run gen-parser && pnpm run gen:patch",
-    "check": "pnpm run gen && pnpm run build && pnpm test && pnpm run compile:example && pnpm run check:conflicts && tsc --noEmit -p tsconfig.check.json",
-    "check:conflicts": "! grep -rn '^<<<<<<<\\|^=======\\|^>>>>>>>' --include='*.ts' --include='*.js' src/"
+    "check": "tsx scripts/check.ts",
+    "check:conflicts": "tsx scripts/check-conflicts.ts"
   },
   "repository": {
     "type": "git",
