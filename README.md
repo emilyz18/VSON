@@ -22,8 +22,11 @@ npm install -g pnpm
 
 ```bash
 pnpm install          # Install dependencies
-pnpm test             # Run tests (3/3 should pass)
+pnpm test             # Run tests
+pnpm test tests/ast.test.ts # Run specific test files, eg. tests/ast.test.ts
 pnpm compile:example  # Compile input/user.vson → output/user.json
+pnpm gen             # Run ANTLR files
+
 ```
 
 ---
