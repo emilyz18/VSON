@@ -43,18 +43,18 @@ export abstract class BaseASTVisitor<T = void> implements ASTVisitor<T> {
     return undefined as T;
   }
 
-  visitFieldDeclaration(node: FieldDeclaration, ...args: any[]): T {
+  visitFieldDeclaration(node: FieldDeclaration, ..._args: any[]): T {
     // Default: visit the type expression
     this.visitTypeExpression(node.fieldType);
     return undefined as T;
   }
 
-  visitMutableStatement(node: MutableStatement): T {
+  visitMutableStatement(_node: MutableStatement): T {
     // Default: leaf node for mutable statements
     return undefined as T;
   }
 
-  visitTypeExpression(node: TypeExpression): T {
+  visitTypeExpression(_node: TypeExpression): T {
     // Default: leaf node, no children
     return undefined as T;
   }
