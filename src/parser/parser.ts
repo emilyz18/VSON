@@ -5,7 +5,6 @@ import {VSONLexer} from '../lexer/VSONLexer.js';
 import {
   VSONParser,
   ProgramContext,
-  SchemadeclContext,
   FielddefContext,
   TypeContext,
   MutableStatementContext,
@@ -78,13 +77,7 @@ function buildAST(programContext: ProgramContext): Program {
       const fieldName = fieldDef.FIELD()?.text ?? '';
       const typeContext = fieldDef.type();
 
-    let typeName: string | undefined;
-    if (typeContext.STRING()) typeName = 'string';
-    else if (typeContext.INTEGER()) typeName = 'integer';
-    else if (typeContext.FLOAT()) typeName = 'float';
-    else if (typeContext.BOOLEAN()) typeName = 'boolean';
-    else {
-      // Unknown type
+    if (!typeContext.STRING() && !typeContext.INTEGER() && !typeContext.FLOAT() && !typeContext.BOOLEAN()) {
       throw new Error(`Unknown type for field '${fieldName}'`);
     }
 
