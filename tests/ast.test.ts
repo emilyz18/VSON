@@ -1,14 +1,6 @@
 import { parse } from '../src/parser/parser.js';
 
 describe('AST Error Handling', () => {
-  beforeEach(() => {
-    jest.spyOn(console, 'error').mockImplementation(() => {});
-  });
-
-  afterEach(() => {
-    jest.restoreAllMocks();
-  });
-
   it('throws an error on empty input', () => {
     const input = '';
     expect(() => parse(input)).toThrow();
