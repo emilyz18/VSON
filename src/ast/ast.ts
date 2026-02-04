@@ -60,7 +60,7 @@ export interface TypeExpression extends ASTNode {
 export interface TopLevelIfStatement extends ASTNode {
   type: 'TopLevelIfStatement';
   condition: ConditionExpression;
-  statements: Statement[];
+  trueStatements: Statement[];
 }
 
 export type ConditionExpression = LogicalExpression | NotExpression | FunctionCallExpression | LiteralExpression | ComparisonExpression;
