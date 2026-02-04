@@ -5,6 +5,13 @@ import {
   TypeExpression,
   MutableStatement,
   Statement,
+  TopLevelIfStatement,
+  LogicalExpression,
+  NotExpression,
+  FunctionCallExpression,
+  LiteralExpression,
+  ComparisonExpression,
+  ConditionExpression,
 } from './ast.js';
 
 /**
@@ -20,6 +27,13 @@ export interface ASTVisitor<T = void> {
   visitMutableStatement(node: MutableStatement): T;
   visitFieldDeclaration(node: FieldDeclaration, ...args: any[]): T;
   visitTypeExpression(node: TypeExpression): T;
+
+  visitTopLevelIfStatement(node: TopLevelIfStatement): T;
+  visitLogicalExpression(node: LogicalExpression): T;
+  visitNotExpression(node: NotExpression): T;
+  visitFunctionCallExpression(node: FunctionCallExpression): T;
+  visitLiteralExpression(node: LiteralExpression): T;
+  visitComparisonExpression(node: ComparisonExpression): T;
 }
 
 /**
@@ -59,12 +73,72 @@ export abstract class BaseASTVisitor<T = void> implements ASTVisitor<T> {
     return undefined as T;
   }
 
+  visitTopLevelIfStatement(node: TopLevelIfStatement): T {
+    // Default: visit the condition and all statements in the if block
+    this.visitConditionExpression(node.condition);
+    for (const stmt of node.statements) {
+      this.visitStatement(stmt);
+    }
+    return undefined as T;
+  }
+
+  visitLogicalExpression(node: LogicalExpression): T {
+    // Default: visit both sides
+    this.visitConditionExpression(node.left);
+    this.visitConditionExpression(node.right);
+    return undefined as T;
+  }
+
+  visitNotExpression(node: NotExpression): T {
+    // Default: visit the argument
+    this.visitConditionExpression(node.argument);
+    return undefined as T;
+  }
+
+  visitFunctionCallExpression(_node: FunctionCallExpression): T {
+    // Default: leaf node
+    // TODO: define functions as nodes?
+    return undefined as T;
+  }
+
+  visitLiteralExpression(_node: LiteralExpression): T {
+    // Default: leaf node
+    return undefined as T;
+  }
+
+  visitComparisonExpression(node: ComparisonExpression): T {
+    // Default: visit both sides
+    this.visitConditionExpression(node.left);
+    this.visitConditionExpression(node.right);
+    return undefined as T;
+  }
+
+  // Helper to dispatch to the correct visit method for condition expressions
+  protected visitConditionExpression(expr: ConditionExpression): T {
+    switch (expr.type) {
+      case 'LogicalExpression':
+        return this.visitLogicalExpression(expr);
+      case 'NotExpression':
+        return this.visitNotExpression(expr);
+      case 'FunctionCallExpression':
+        return this.visitFunctionCallExpression(expr);
+      case 'LiteralExpression':
+        return this.visitLiteralExpression(expr);
+      case 'ComparisonExpression':
+        return this.visitComparisonExpression(expr);
+      default:
+        return undefined as T;
+    }
+  }
+
   // Helper to dispatch to the correct visit method based on node type
   protected visitStatement(statement: Statement): T {
     if (statement.type === 'SchemaDeclaration') {
       return this.visitSchemaDeclaration(statement);
     } else if (statement.type === 'MutableAdd' || statement.type === 'MutableAddOptional' || statement.type === 'MutableRemove') {
       return this.visitMutableStatement(statement);
+    } else if (statement.type === 'TopLevelIfStatement') {
+      return this.visitTopLevelIfStatement(statement);
     }
     return undefined as T;
   }
