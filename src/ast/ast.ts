@@ -10,7 +10,8 @@ export interface Program extends ASTNode {
 }
 
 // Statement types
-export type Statement = SchemaDeclaration | MutableStatement;
+export type Statement = SchemaDeclaration | MutableStatement | TopLevelIfStatement;
+
 export type MutableStatement = MutableAdd | MutableAddOptional | MutableRemove;
 
 // Schema declaration: schema User { ... }
@@ -55,6 +56,47 @@ export interface TypeExpression extends ASTNode {
   typeName: string;
 }
 
+// Top-level if statement (no else for now)
+export interface TopLevelIfStatement extends ASTNode {
+  type: 'TopLevelIfStatement';
+  condition: ConditionExpression;
+  statements: Statement[];
+}
+
+export type ConditionExpression = LogicalExpression | NotExpression | FunctionCallExpression | LiteralExpression | ComparisonExpression;
+
+export interface LogicalExpression extends ASTNode {
+  type: 'LogicalExpression';
+  operator: '&&' | '||';
+  left: ConditionExpression;
+  right: ConditionExpression;
+}
+
+export interface NotExpression extends ASTNode {
+  type: 'NotExpression';
+  argument: ConditionExpression;
+}
+
+export interface FunctionCallExpression extends ASTNode {
+  type: 'FunctionCallExpression';
+  // TODO: could define nodes for supported functions, similar to mutableAdd, mutableRemove, etc. This would get rid of the need for args
+  functionName: string;
+  args: (string | number | boolean)[];
+}
+
+export interface LiteralExpression extends ASTNode {
+  type: 'LiteralExpression';
+  value: boolean | number | string;
+}
+
+// TODO: do we want this as a use case?
+export interface ComparisonExpression extends ASTNode {
+  type: 'ComparisonExpression';
+  operator: '>' | '<' | '>=' | '<=' | '==' | '!=';
+  left: ConditionExpression;
+  right: ConditionExpression;
+}
+
 // Type guards
 export function isSchemaDeclaration(node: ASTNode): node is SchemaDeclaration {
   return node.type === 'SchemaDeclaration';
@@ -78,4 +120,28 @@ export function isMutableRemove(node: ASTNode): node is MutableRemove {
 
 export function isFieldDeclaration(node: ASTNode): node is FieldDeclaration {
   return node.type === 'FieldDeclaration';
+}
+
+export function isTopLevelIfStatement(node: ASTNode): node is TopLevelIfStatement {
+  return node.type === 'TopLevelIfStatement';
+}
+
+export function isLogicalExpression(node: ASTNode): node is LogicalExpression {
+  return node.type === 'LogicalExpression';
+}
+
+export function isNotExpression(node: ASTNode): node is NotExpression {
+  return node.type === 'NotExpression';
+}
+
+export function isFunctionCallExpression(node: ASTNode): node is FunctionCallExpression {
+  return node.type === 'FunctionCallExpression';
+}
+
+export function isLiteralExpression(node: ASTNode): node is LiteralExpression {
+  return node.type === 'LiteralExpression';
+}
+
+export function isComparisonExpression(node: ASTNode): node is ComparisonExpression {
+  return node.type === 'ComparisonExpression';
 }
