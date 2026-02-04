@@ -3,7 +3,7 @@ import {
   SchemaDeclaration,
   FieldDeclaration,
   TypeExpression,
-  MutableStatement,
+  MutateStatement,
 } from '../ast/ast.js';
 import {BaseASTVisitor} from '../ast/visitor.js';
 import {EvaluationContext, SchemaState} from './evaluator.js';
@@ -36,33 +36,33 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
       if (statement.type === 'SchemaDeclaration') {
         this.visitSchemaDeclaration(statement);
       }
-      else if (statement.type === 'MutableAdd' || statement.type === 'MutableAddOptional' || statement.type === 'MutableRemove') {
-        this.visitMutableStatement(statement);
+      else if (statement.type === 'MutateAdd' || statement.type === 'MutateAddOptional' || statement.type === 'MutateRemove') {
+        this.visitMutateStatement(statement);
       }
     }
   }
 
   /**
    * Mutable state: statements run in source order and modify the schema.
-   * - MutableAdd: add a required property.
-   * - MutableAddOptional: add an optional property (not in required[]).
-   * - MutableRemove: remove the property and its entry in required[].
+   * - MutateAdd: add a required property.
+   * - MutateAddOptional: add an optional property (not in required[]).
+   * - MutateRemove: remove the property and its entry in required[].
    */
-  override visitMutableStatement(node: MutableStatement): void {
+  override visitMutateStatement(node: MutateStatement): void {
     const schemaState = this.context.schemas[node.schemaName];
     if (!schemaState) {
       throw new Error(`Schema ${node.schemaName} not found`);
     }
 
     switch (node.type) {
-      case 'MutableAdd':
+      case 'MutateAdd':
         schemaState.properties[node.fieldName] = this.resolveType(node.fieldType) as object;
         schemaState.required.push(node.fieldName);
         break;
-      case 'MutableAddOptional':
+      case 'MutateAddOptional':
         schemaState.properties[node.fieldName] = this.resolveType(node.fieldType) as object;
         break;
-      case 'MutableRemove':
+      case 'MutateRemove':
         delete schemaState.properties[node.fieldName];
         schemaState.required = schemaState.required.filter(prop => prop !== node.fieldName);
         break;
