@@ -125,12 +125,12 @@ describe('AST Error Handling', () => {
   });
 
   it('Mutable state: throws an error for invalid schema name', () => {
-    const source = `
+    const input = `
       schema User {
         name: string;
       }
       add(unknown, "requiredField", string);
     `;
-    expect(() => parse(source)).toThrow();
+    expect(() => parse(input)).toThrow();
   });
 });
