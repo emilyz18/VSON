@@ -74,9 +74,9 @@ export abstract class BaseASTVisitor<T = void> implements ASTVisitor<T> {
   }
 
   visitTopLevelIfStatement(node: TopLevelIfStatement): T {
-    // Default: visit the condition and all statements in the if block
+    // Default: visit the condition and all trueStatements in the if block
     this.visitConditionExpression(node.condition);
-    for (const stmt of node.statements) {
+    for (const stmt of node.trueStatements) {
       this.visitStatement(stmt);
     }
     return undefined as T;
