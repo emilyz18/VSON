@@ -1,11 +1,6 @@
 import { parse } from '../src/parser/parser.js';
 
 describe('AST Error Handling', () => {
-  it('throws an error on empty input', () => {
-    const input = '';
-    expect(() => parse(input)).toThrow();
-  });
-
   it('throws an error on unknown field type', () => {
     const input = `
       schema User {
@@ -17,6 +12,12 @@ describe('AST Error Handling', () => {
 });
 
 describe('AST Generation', () => {
+  it('returns an empty AST on empty input', () => {
+    const input = '';
+    const ast = parse(input);
+    expect(ast).toEqual({ type: 'Program', statements: [] });
+  });
+  
   it('parses a simple schema', () => {
     const input = `
       schema User {
