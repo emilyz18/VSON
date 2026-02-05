@@ -1,16 +1,5 @@
 import { parse } from '../src/parser/parser.js';
 
-describe('AST Error Handling', () => {
-  it('throws an error on unknown field type', () => {
-    const input = `
-      schema User {
-        name: mysterytype;
-      }
-    `;
-    expect(() => parse(input)).toThrow();
-  });
-});
-
 describe('AST Generation', () => {
   it('returns an empty AST on empty input', () => {
     const input = '';
@@ -85,19 +74,19 @@ describe('AST Generation', () => {
           ],
         },
         {
-          type: 'MutableAdd',
+          type: 'MutateAdd',
           schemaName: 'User',
           fieldName: 'name',
           fieldType: { type: 'TypeExpression', typeName: 'string' },
         },
         {
-          type: 'MutableAddOptional',
+          type: 'MutateAddOptional',
           schemaName: 'User',
           fieldName: 'age',
           fieldType: { type: 'TypeExpression', typeName: 'integer' },
         },
         {
-          type: 'MutableRemove',
+          type: 'MutateRemove',
           schemaName: 'User',
           fieldName: 'name',
         },
@@ -115,11 +104,6 @@ describe('AST Error Handling', () => {
 
   afterEach(() => {
     jest.restoreAllMocks();
-  });
-  
-  it('throws an error on empty input', () => {
-    const input = '';
-    expect(() => parse(input)).toThrow();
   });
 
   it('throws an error on unknown field type', () => {
