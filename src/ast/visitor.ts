@@ -3,7 +3,7 @@ import {
   SchemaDeclaration,
   FieldDeclaration,
   TypeExpression,
-  MutableStatement,
+  MutateStatement,
   Statement,
   TopLevelIfStatement,
   LogicalExpression,
@@ -24,7 +24,7 @@ import {
 export interface ASTVisitor<T = void> {
   visitProgram(node: Program): T;
   visitSchemaDeclaration(node: SchemaDeclaration): T;
-  visitMutableStatement(node: MutableStatement): T;
+  visitMutateStatement(node: MutateStatement): T;
   visitFieldDeclaration(node: FieldDeclaration, ...args: any[]): T;
   visitTypeExpression(node: TypeExpression): T;
 
@@ -63,8 +63,8 @@ export abstract class BaseASTVisitor<T = void> implements ASTVisitor<T> {
     return undefined as T;
   }
 
-  visitMutableStatement(_node: MutableStatement): T {
-    // Default: leaf node for mutable statements
+  visitMutateStatement(_node: MutateStatement): T {
+    // Default: leaf node for mutate statements
     return undefined as T;
   }
 
@@ -135,10 +135,10 @@ export abstract class BaseASTVisitor<T = void> implements ASTVisitor<T> {
   protected visitStatement(statement: Statement): T {
     if (statement.type === 'SchemaDeclaration') {
       return this.visitSchemaDeclaration(statement);
-    } else if (statement.type === 'MutableAdd' || statement.type === 'MutableAddOptional' || statement.type === 'MutableRemove') {
-      return this.visitMutableStatement(statement);
     } else if (statement.type === 'TopLevelIfStatement') {
       return this.visitTopLevelIfStatement(statement);
+    } else if (statement.type === 'MutateAdd' || statement.type === 'MutateAddOptional' || statement.type === 'MutateRemove') {
+      return this.visitMutateStatement(statement);
     }
     return undefined as T;
   }
