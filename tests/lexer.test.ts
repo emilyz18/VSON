@@ -105,4 +105,41 @@ describe('Lexer', () => {
       {type: 'SEMICOLON', value: ';'},
     ]);
   });
+
+  test('lexes schema with nested schema', () => {
+    const source = `
+      schema User {
+        name: string;
+        age: integer;
+      }
+      
+      schema Manager {
+        user: User;
+      }
+    `;
+
+    const tokens = tokenize(source);
+    expect(tokens).toEqual([
+      {type: 'SCHEMA', value: 'schema'},
+      {type: 'IDENTIFIER', value: 'User'},
+      {type: 'LBRACE', value: '{'},
+      {type: 'FIELD', value: 'name'},
+      {type: 'COLON', value: ':'},
+      {type: 'STRING', value: 'string'},
+      {type: 'SEMICOLON', value: ';'},
+      {type: 'FIELD', value: 'age'},
+      {type: 'COLON', value: ':'},
+      {type: 'INTEGER', value: 'integer'},
+      {type: 'SEMICOLON', value: ';'},
+      {type: 'RBRACE', value: '}'},
+      {type: 'SCHEMA', value: 'schema'},
+      {type: 'IDENTIFIER', value: 'Manager'},
+      {type: 'LBRACE', value: '{'},
+      {type: 'FIELD', value: 'user'},
+      {type: 'COLON', value: ':'},
+      {type: 'IDENTIFIER', value: 'User'},
+      {type: 'SEMICOLON', value: ';'},
+      {type: 'RBRACE', value: '}'},
+    ]);
+  });
 });

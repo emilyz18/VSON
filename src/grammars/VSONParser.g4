@@ -1,7 +1,7 @@
 parser grammar VSONParser;
 options { tokenVocab=VSONLexer; }
 
-program: schemadecl mutatestatement* EOF;
+program: schemadecl+ mutatestatement* EOF;
 schemadecl: SCHEMA IDENTIFIER LBRACE fielddef+ RBRACE;
 fielddef: FIELD COLON type OPTIONAL? SEMICOLON;
 mutatestatement: mutateAdd | mutateAddOptional | mutateRemove;
@@ -18,4 +18,5 @@ type: STRING
     | INTEGER
     | FLOAT
     | BOOLEAN
+    | IDENTIFIER
     ;
