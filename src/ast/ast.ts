@@ -10,7 +10,7 @@ export interface Program extends ASTNode {
 }
 
 // Statement types
-export type Statement = SchemaDeclaration | MutateStatement;
+export type Statement = SchemaDeclaration | MutateStatement | TopLevelIfStatement;
 export type MutateStatement = MutateAdd | MutateAddOptional | MutateRemove;
 
 // Schema declaration: schema User { ... }
