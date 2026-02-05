@@ -61,7 +61,7 @@ function parseType(typeContext: TypeContext): TypeExpression {
 }
 
 function buildAST(programContext: ProgramContext): Program {
-  const schemadeclContext = programContext.schemadecl();
+  const schemadeclContext = programContext.schemadecl()[0]; // TODO: handle multiple schemas
 
   if (!schemadeclContext) {
     return {
