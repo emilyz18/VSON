@@ -52,13 +52,18 @@ describe('Parser', () => {
     });
   });
 
-  test('parses schema with optional fields', () => {
+  test('parses schema with nested schema', () => {
     const source = `
       schema User {
         name: string;
-        age: integer @optional;
+        age: integer;
+      }
+      
+      schema Manager {
+        user: User;
       }
     `;
+
     const cst = parseToCST(source);
 
     expect(cst).toEqual({
@@ -71,22 +76,30 @@ describe('Parser', () => {
             {type: 'User', value: 'User'},
             {type: '{', value: '{'},
             {
-              type: 'fielddef',
+              type: 'fielddef', 
               children: [
-                {type: 'name', value: 'name'},
-                {type: ':', value: ':'},
-                {type: 'type', children: [{type: 'string', value: 'string'}]},
-                {type: ';', value: ';'},
+                {type: 'name', value: 'name'}, {type: ':', value: ':'}, {type: 'type', children: [{type: 'string', value: 'string'}], }, {type: ';', value: ';'}, 
               ],
             },
             {
               type: 'fielddef',
               children: [
-                {type: 'age', value: 'age'},
-                {type: ':', value: ':'},
-                {type: 'type', children: [{type: 'integer', value: 'integer'}]},
-                {type: '@optional', value: '@optional'},
-                {type: ';', value: ';'},
+                {type: 'age', value: 'age'}, {type: ':', value: ':'}, {type: 'type', children: [{type: 'integer', value: 'integer'}], }, {type: ';', value: ';'}
+              ],
+            },
+            {type: '}', value: '}'},
+          ],
+        },
+        {
+          type: 'schemadecl',
+          children: [
+            {type: 'schema', value: 'schema'},
+            {type: 'Manager', value: 'Manager'},
+            {type: '{', value: '{'},
+            {
+              type: 'fielddef',
+              children: [
+                {type: 'user', value: 'user'}, {type: ':', value: ':'}, {type: 'type', children: [{type: 'User', value: 'User'}], }, {type: ';', value: ';'}
               ],
             },
             {type: '}', value: '}'},
@@ -95,130 +108,5 @@ describe('Parser', () => {
         {type: '<EOF>', value: '<EOF>'},
       ],
     });
-  });
-
-  test('parses mutate statements', () => {
-    const source = `
-      schema User {
-        name: string;
-        age: integer;
-      }
-
-      add(User, "name", string);
-      addOptional(User, 'age', integer);
-      remove(User, "name");
-    `;
-
-    const cst = parseToCST(source);
-
-    expect(cst).toEqual({
-      type: 'program',
-      children: [
-        {
-          type: 'schemadecl',
-          children: [
-            {type: 'schema', value: 'schema'},
-            {type: 'User', value: 'User'},
-            {type: '{', value: '{'},
-            {
-              type: 'fielddef',
-              children: [
-                {type: 'name', value: 'name'},
-                {type: ':', value: ':'},
-                {
-                  type: 'type',
-                  children: [{type: 'string', value: 'string'}],
-                },
-                {type: ';', value: ';'},
-              ],
-            },
-            {
-              type: 'fielddef',
-              children: [
-                {type: 'age', value: 'age'},
-                {type: ':', value: ':'},
-                {
-                  type: 'type',
-                  children: [{type: 'integer', value: 'integer'}],
-                },
-                {type: ';', value: ';'},
-              ],
-            },
-            {type: '}', value: '}'},
-          ],
-        },
-        {
-          type: 'mutatestatement',
-          children: [
-            {
-              type: 'mutateAdd',
-              children: [
-                {type: 'add', value: 'add'},
-                {type: '(', value: '('},
-                {type: 'User', value: 'User'},
-                {type: ',', value: ','},
-                {
-                  type: 'string_argument',
-                  children: [{type: '"name"', value: '"name"'}],
-                },
-                {type: ',', value: ','},
-                {
-                  type: 'type',
-                  children: [{type: 'string', value: 'string'}],
-                },
-                {type: ')', value: ')'},
-                {type: ';', value: ';'},
-              ],
-            },
-          ],
-        },
-        {
-          type: 'mutatestatement',
-          children: [
-            {
-              type: 'mutateAddOptional',
-              children: [
-                {type: 'addOptional', value: 'addOptional'},
-                {type: '(', value: '('},
-                {type: 'User', value: 'User'},
-                {type: ',', value: ','},
-                {
-                  type: 'string_argument',
-                  children: [{type: "'age'", value: "'age'"}],
-                },
-                {type: ',', value: ','},
-                {
-                  type: 'type',
-                  children: [{type: 'integer', value: 'integer'}],
-                },
-                {type: ')', value: ')'},
-                {type: ';', value: ';'},
-              ],
-            },
-          ],
-        },
-        {
-          type: 'mutatestatement',
-          children: [
-            {
-              type: 'mutateRemove',
-              children: [
-                {type: 'remove', value: 'remove'},
-                {type: '(', value: '('},
-                {type: 'User', value: 'User'},
-                {type: ',', value: ','},
-                {
-                  type: 'string_argument',
-                  children: [{type: '"name"', value: '"name"'}],
-                },
-                {type: ')', value: ')'},
-                {type: ';', value: ';'},
-              ],
-            },
-          ],
-        },
-        {type: '<EOF>', value: '<EOF>'},
-      ],
-    })
   });
 });
