@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
 /**
- * Cross-platform full check: build, test, compile:example, conflicts, strict TS.
- * No Java — scripts do not run or require Java. Generated lexer/parser must already exist.
+ * Cross-platform full check: gen, build, test, compile:example, conflicts, strict TS.
+ * Requires Java for ANTLR4 lexer/parser generation.
  */
 import { execSync } from 'child_process';
 
@@ -13,6 +13,7 @@ function run(cmd: string): void {
   }
 }
 
+run('pnpm run gen');
 run('pnpm run build');
 run('pnpm test');
 run('pnpm run compile:example');
