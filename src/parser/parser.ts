@@ -7,9 +7,9 @@ import {
   ProgramContext,
   FielddefContext,
   TypeContext,
-  MutableStatementContext,
+  MutatestatementContext,
 } from './VSONParser.js';
-import type {Program, FieldDeclaration, MutableStatement, MutableAdd, MutableAddOptional, MutableRemove, TypeExpression} from '../ast/ast.js';
+import type {Program, FieldDeclaration, MutateStatement, MutateAdd, MutateAddOptional, MutateRemove, TypeExpression} from '../ast/ast.js';
 import type {Token} from '../lexer/lexer.js';
 
 export interface CSTNode {
@@ -82,65 +82,68 @@ function buildAST(programContext: ProgramContext): Program {
         type: 'FieldDeclaration',
         name: fieldName,
         fieldType: parseType(typeContext),
-        optional: false,
+        optional: fieldDef.OPTIONAL() ? true : false,
       };
     },
   );
 
-  const mutableStatements: MutableStatement[] = programContext.mutableStatement().map((stmt: MutableStatementContext) => {
-    const addCtx = stmt.mutableAdd();
-    const addOptionalCtx = stmt.mutableAddOptional();
-    const removeCtx = stmt.mutableRemove();
+  const mutateStatements: MutateStatement[] = programContext.mutatestatement().map((stmt: MutatestatementContext) => {
+    const addCtx = stmt.mutateAdd();
+    const addOptionalCtx = stmt.mutateAddOptional();
+    const removeCtx = stmt.mutateRemove();
 
     if (addCtx) {
       const schemaName = addCtx.IDENTIFIER()?.text;
-      const fieldNameRaw = addCtx.STRING_ARGUMENT()?.text;
+      const sa = addCtx.string_argument();
+      const fieldNameRaw = (sa?.SQ_STRING_ARGUMENT() ?? sa?.DQ_STRING_ARGUMENT())?.symbol?.text ?? '';
       const typeCtx = addCtx.type();
 
-      if (!schemaName) throw new Error('MutableAdd is missing schema name');
-      if (!fieldNameRaw) throw new Error('MutableAdd is missing field name');
-      if (!typeCtx) throw new Error('MutableAdd is missing field type');
+      if (!schemaName) throw new Error('MutateAdd is missing schema name');
+      if (!fieldNameRaw) throw new Error('MutateAdd is missing field name');
+      if (!typeCtx) throw new Error('MutateAdd is missing field type');
 
       return {
-        type: 'MutableAdd',
+        type: 'MutateAdd',
         schemaName,
         fieldName: fieldNameRaw.slice(1, -1),
         fieldType: parseType(typeCtx),
-      } as MutableAdd;
+      } as MutateAdd;
     }
 
     if (addOptionalCtx) {
       const schemaName = addOptionalCtx.IDENTIFIER()?.text;
-      const fieldNameRaw = addOptionalCtx.STRING_ARGUMENT()?.text;
+      const saOpt = addOptionalCtx.string_argument();
+      const fieldNameRaw = (saOpt?.SQ_STRING_ARGUMENT() ?? saOpt?.DQ_STRING_ARGUMENT())?.symbol?.text ?? '';
       const typeCtx = addOptionalCtx.type();
 
-      if (!schemaName) throw new Error('MutableAddOptional is missing schema name');
-      if (!fieldNameRaw) throw new Error('MutableAddOptional is missing field name');
-      if (!typeCtx) throw new Error('MutableAddOptional is missing field type');
+      if (!schemaName) throw new Error('MutateAddOptional is missing schema name');
+      if (!fieldNameRaw) throw new Error('MutateAddOptional is missing field name');
+      if (!typeCtx) throw new Error('MutateAddOptional is missing field type');
 
       return {
-        type: 'MutableAddOptional',
+        type: 'MutateAddOptional',
         schemaName,
         fieldName: fieldNameRaw.slice(1, -1),
         fieldType: parseType(typeCtx),
-      } as MutableAddOptional;
+      } as MutateAddOptional;
     }
 
     if (removeCtx) {
       const schemaName = removeCtx.IDENTIFIER()?.text;
-      const fieldNameRaw = removeCtx.STRING_ARGUMENT()?.text;
+      const saRem = removeCtx.string_argument();
+      const fieldNameRaw = (saRem?.SQ_STRING_ARGUMENT() ?? saRem?.DQ_STRING_ARGUMENT())?.symbol?.text ?? '';
 
-      if (!schemaName) throw new Error('MutableRemove is missing schema name');
-      if (!fieldNameRaw) throw new Error('MutableRemove is missing field name');
+      if (!schemaName) throw new Error('MutateRemove is missing schema name');
+      if (!fieldNameRaw) throw new Error('MutateRemove is missing field name');
 
       return {
-        type: 'MutableRemove',
+        type: 'MutateRemove',
         schemaName,
         fieldName: fieldNameRaw.slice(1, -1),
-      } as MutableRemove;
+      } as MutateRemove;
     }
 
-    throw new Error('Unknown mutable statement type');
+    throw new Error('Unknown mutate statement type');
   });
 
   return {
@@ -151,7 +154,7 @@ function buildAST(programContext: ProgramContext): Program {
         name: schemaName,
         fields,
       },
-      ...mutableStatements
+      ...mutateStatements
     ],
   };
 }

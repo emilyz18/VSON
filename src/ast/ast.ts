@@ -10,9 +10,8 @@ export interface Program extends ASTNode {
 }
 
 // Statement types
-export type Statement = SchemaDeclaration | MutableStatement | TopLevelIfStatement;
-
-export type MutableStatement = MutableAdd | MutableAddOptional | MutableRemove;
+export type Statement = SchemaDeclaration | MutateStatement;
+export type MutateStatement = MutateAdd | MutateAddOptional | MutateRemove;
 
 // Schema declaration: schema User { ... }
 export interface SchemaDeclaration extends ASTNode {
@@ -21,23 +20,23 @@ export interface SchemaDeclaration extends ASTNode {
   fields: FieldDeclaration[];
 }
 
-// Mutable statements: add, addOptional, remove
-export interface MutableAdd extends ASTNode {
-  type: 'MutableAdd';
+// Mutate statements: add, addOptional, remove
+export interface MutateAdd extends ASTNode {
+  type: 'MutateAdd';
   schemaName: string;
   fieldName: string;
   fieldType: TypeExpression;
 }
 
-export interface MutableAddOptional extends ASTNode {
-  type: 'MutableAddOptional';
+export interface MutateAddOptional extends ASTNode {
+  type: 'MutateAddOptional';
   schemaName: string;
   fieldName: string;
   fieldType: TypeExpression;
 }
 
-export interface MutableRemove extends ASTNode {
-  type: 'MutableRemove';
+export interface MutateRemove extends ASTNode {
+  type: 'MutateRemove';
   schemaName: string;
   fieldName: string;
 }
@@ -102,20 +101,20 @@ export function isSchemaDeclaration(node: ASTNode): node is SchemaDeclaration {
   return node.type === 'SchemaDeclaration';
 }
 
-export function isMutableStatement(node: ASTNode): node is MutableStatement {
-  return node.type === 'MutableAdd' || node.type === 'MutableAddOptional' || node.type === 'MutableRemove';
+export function isMutateStatement(node: ASTNode): node is MutateStatement {
+  return node.type === 'MutateAdd' || node.type === 'MutateAddOptional' || node.type === 'MutateRemove';
 }
 
-export function isMutableAdd(node: ASTNode): node is MutableAdd {
-  return node.type === 'MutableAdd';
+export function isMutateAdd(node: ASTNode): node is MutateAdd {
+  return node.type === 'MutateAdd';
 }
 
-export function isMutableAddOptional(node: ASTNode): node is MutableAddOptional {
-  return node.type === 'MutableAddOptional';
+export function isMutateAddOptional(node: ASTNode): node is MutateAddOptional {
+  return node.type === 'MutateAddOptional';
 }
 
-export function isMutableRemove(node: ASTNode): node is MutableRemove {
-  return node.type === 'MutableRemove';
+export function isMutateRemove(node: ASTNode): node is MutateRemove {
+  return node.type === 'MutateRemove';
 }
 
 export function isFieldDeclaration(node: ASTNode): node is FieldDeclaration {

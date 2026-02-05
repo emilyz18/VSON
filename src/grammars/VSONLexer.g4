@@ -8,6 +8,7 @@ COLON: ':';
 SEMICOLON: ';';
 COMMA: ',';
 DOUBLE_QUOTE: '"';
+SINGLE_QUOTE: '\'';
 
 STRING: 'string';
 INTEGER: 'integer';
@@ -15,15 +16,17 @@ FLOAT: 'float';
 BOOLEAN: 'boolean';
 
 SCHEMA: 'schema';
+OPTIONAL: '@optional';
 
-MACRO_ADD_OPTIONAL: 'addOptional';
-MACRO_ADD: 'add';
-MACRO_REMOVE: 'remove';
+ADD_OPTIONAL: 'addOptional';
+ADD: 'add';
+REMOVE: 'remove';
 
 IDENTIFIER: [A-Z][a-zA-Z]*;
 FIELD: [a-z][a-zA-Z]*;
 
 ARGUMENT: [a-zA-Z][a-zA-Z]*;
-STRING_ARGUMENT: '"' (~["\\] | '\\' .)* '"';
+DQ_STRING_ARGUMENT: '"' (~["\\] | '\\' .)* '"';
+SQ_STRING_ARGUMENT: '\'' (~['\\] | '\\' .)* '\'';
 
 WS : [ \r\t\n]+ -> skip ;
