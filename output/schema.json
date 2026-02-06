@@ -3,14 +3,21 @@
   "type": "object",
   "properties": {
     "name": {
-      "type": "integer"
+      "type": "string"
     },
     "age": {
       "type": "integer"
     },
-    "paid": {
+    "isHuman": {
       "type": "boolean"
+    },
+    "requireMe": {
+      "type": "number"
     }
   },
-  "required": ["name", "age", "paid"]
+  "required": [
+    "name",
+    "age",
+    "requireMe"
+  ]
 }

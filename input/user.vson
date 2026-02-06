@@ -1,5 +1,7 @@
 schema User {
-    name: integer;
-    age: integer;
-    paid: boolean;
+  name: string;
+  age: integer;
+  isHuman: boolean @optional;
 }
+
+add(User, "requireMe", float);

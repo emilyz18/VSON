@@ -3,6 +3,7 @@ import {
   SchemaDeclaration,
   FieldDeclaration,
   TypeExpression,
+  MutateStatement,
 } from '../ast/ast.js';
 import {BaseASTVisitor} from '../ast/visitor.js';
 import {EvaluationContext, SchemaState} from './evaluator.js';
@@ -10,8 +11,9 @@ import {getBuiltinType, isBuiltinType} from '../builtin/builtin.js';
 
 /**
  * Visitor that evaluates the AST and builds an EvaluationContext.
+ * EvaluationContext is essential data container for generating JSON Schema.
  *
- * This separates the traversal logic from the evaluation logic,
+ * Class created to separates the traversal logic from the evaluation logic,
  * making it easier to add new operations (type checking, validation, etc.)
  * without modifying the AST structure.
  */
@@ -29,12 +31,36 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
     return this.context;
   }
 
-  override visitProgram(node: Program): void {
-    // Visit all statements (schema declarations)
-    for (const statement of node.statements) {
-      if (statement.type === 'SchemaDeclaration') {
-        this.visitSchemaDeclaration(statement);
-      }
+  /**
+   * Mutable state: statements run in source order and modify the schema.
+   * - MutateAdd: add a required property.
+   * - MutateAddOptional: add an optional property (not in required[]).
+   * - MutateRemove: remove the property and its entry in required[].
+   */
+  override visitMutateStatement(node: MutateStatement): void {
+    const schemaState = this.context.schemas[node.schemaName];
+    if (!schemaState) {
+      throw new Error(`Schema ${node.schemaName} not found`);
+    }
+
+    switch (node.type) {
+      case 'MutateAdd':
+        schemaState.properties[node.fieldName] = this.resolveType(
+          node.fieldType,
+        ) as object;
+        schemaState.required.push(node.fieldName);
+        break;
+      case 'MutateAddOptional':
+        schemaState.properties[node.fieldName] = this.resolveType(
+          node.fieldType,
+        ) as object;
+        break;
+      case 'MutateRemove':
+        delete schemaState.properties[node.fieldName];
+        schemaState.required = schemaState.required.filter(
+          prop => prop !== node.fieldName,
+        );
+        break;
     }
   }
 
@@ -80,12 +106,6 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
     if (!node.optional) {
       schemaState.required.push(node.name);
     }
-  }
-
-  override visitTypeExpression(node: TypeExpression): void {
-    // Type expressions are visited as part of FieldDeclaration,
-    // but we don't need to do anything here since resolution
-    // happens in visitFieldDeclaration via resolveType()
   }
 
   /**
