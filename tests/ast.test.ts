@@ -37,13 +37,21 @@ describe('AST Generation', () => {
             {
               type: 'FieldDeclaration',
               name: 'name',
-              fieldType: {type: 'TypeExpression', typeName: 'string', isArray: false},
+              fieldType: {
+                type: 'TypeExpression',
+                typeName: 'string',
+                isArray: false,
+              },
               optional: false,
             },
             {
               type: 'FieldDeclaration',
               name: 'age',
-              fieldType: {type: 'TypeExpression', typeName: 'integer', isArray: false},
+              fieldType: {
+                type: 'TypeExpression',
+                typeName: 'integer',
+                isArray: false,
+              },
               optional: false,
             },
           ],
@@ -87,9 +95,10 @@ describe('AST array types and type shapes', () => {
       schema User { name: string; }
       add(User, "tags", float[]);
     `);
-    const addStmt = ast.statements.find((s) => s.type === 'MutateAdd');
+    const addStmt = ast.statements.find(s => s.type === 'MutateAdd');
     expect(addStmt).toBeDefined();
-    if (!addStmt || addStmt.type !== 'MutateAdd') throw new Error('expected MutateAdd');
+    if (!addStmt || addStmt.type !== 'MutateAdd')
+      throw new Error('expected MutateAdd');
     expect(addStmt.fieldType.typeName).toBe('float');
     expect(addStmt.fieldType.isArray).toBe(true);
   });
@@ -99,9 +108,10 @@ describe('AST array types and type shapes', () => {
       schema User { name: string; }
       addOptional(User, "tags", string[]);
     `);
-    const stmt = ast.statements.find((s) => s.type === 'MutateAddOptional');
+    const stmt = ast.statements.find(s => s.type === 'MutateAddOptional');
     expect(stmt).toBeDefined();
-    if (!stmt || stmt.type !== 'MutateAddOptional') throw new Error('expected MutateAddOptional');
+    if (!stmt || stmt.type !== 'MutateAddOptional')
+      throw new Error('expected MutateAddOptional');
     expect(stmt.fieldType.typeName).toBe('string');
     expect(stmt.fieldType.isArray).toBe(true);
   });
@@ -117,9 +127,14 @@ describe('AST array types and type shapes', () => {
     `);
     const stmt = ast.statements[0];
     if (!isSchemaDeclaration(stmt)) throw new Error('expected schema');
-    stmt.fields.forEach((f) => {
+    stmt.fields.forEach(f => {
       expect(f.fieldType.isArray).toBe(false);
     });
-    expect(stmt.fields.map((f) => f.fieldType.typeName)).toEqual(['string', 'integer', 'float', 'boolean']);
+    expect(stmt.fields.map(f => f.fieldType.typeName)).toEqual([
+      'string',
+      'integer',
+      'float',
+      'boolean',
+    ]);
   });
 });
