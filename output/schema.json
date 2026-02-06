@@ -8,16 +8,25 @@
     "age": {
       "type": "integer"
     },
-    "isHuman": {
+    "notRequired": {
       "type": "boolean"
     },
-    "requireMe": {
-      "type": "number"
+    "friends": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "recentPurchases": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
     }
   },
   "required": [
     "name",
     "age",
-    "requireMe"
+    "friends"
   ]
 }
