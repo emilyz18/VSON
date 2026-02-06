@@ -3,6 +3,7 @@
 ## Proposed DSL Description
 
 ### Brief Description
+
 **High-Level Purpose:** A readable, language-agnostic DSL for validation that compiles to standard JSON Schema Draft 2020-12
 
 **Target users:** Non-technical people who work with JSON (project managers, API designers)
@@ -10,10 +11,12 @@
 **Enables:** Enforce constraints/rules and reuse schemas/validation macros
 
 ### Intended User-Group
+
 - Development teams who need a reusable and portable way to define JSON validation rules, specifically for less technical staff members or anyone that uses JSON schema
 - Anyone who needs to validate YAML/JSON configs and wants clear error messages
 
 ### Rich Language Features
+
 1. **If conditionals**
 2. **Functions/macros**
 3. **Complex data types**
@@ -25,45 +28,49 @@
 ![Example 3](images/img3.jpg)
 
 ### Domain-Specific Elements
+
 - **Underlying structure and syntax of JSON Schema**
 - **Built-in macro annotations:** `@check`, `@email`, `@uuid`, `@phone` to evaluate annotated fields; allows users to define custom annotations/macros
 - **Detailed error reporting:** Reports the exact JSON path and violated constraints when input data does not conform to the schema, such as `"Schema validation failed at path /age"`
 
 ## Feedback from TA
+
 Rename discriminated unions to complex/aggregated data types.
-Reduce scope by removing inheritance for now (also may have issues with multiple inheritance i.e. diamond problem, even if we add it as a bonus we may focus on single inheritance). 
+Reduce scope by removing inheritance for now (also may have issues with multiple inheritance i.e. diamond problem, even if we add it as a bonus we may focus on single inheritance).
 Implement base cases first, and then see how the other complex features fit in.
 Note any planned follow-up tasks or features still to design.
-Setup repo structure. 
-Fully decide on DSL syntax and main semantics by Friday. 
+Setup repo structure.
+Fully decide on DSL syntax and main semantics by Friday.
 
 ### Focus on these 3 rich features first:
-  1. if conditionals 
-  2. functions/macro 
-  3. support for complex data types
-Put the inheritance feature later as bonus features. 
+
+1. if conditionals
+2. functions/macro
+3. support for complex data types
+   Put the inheritance feature later as bonus features.
 
 # Check-In 2
 
 ## Planned Division of Main Responsibilities
 
-* **Lexing and Parsing:** Angelina
-* **AST Generation:** Emily, Jeffrey
-* **JSON Schema Evaluation:** Kyaw
-* **Ajv + CLI Validation:** Brian
+- **Lexing and Parsing:** Angelina
+- **AST Generation:** Emily, Jeffrey
+- **JSON Schema Evaluation:** Kyaw
+- **Ajv + CLI Validation:** Brian
 
 ## Rough Roadmap for the next few weeks
 
 Timeline/Roadmap
-* January 30 (Check-in 3):
-Before conducting the user study, we should have a “vertical slice” supporting schemas with the following constraints:
-Fields must be support 4 primitives. 
-Support for required fields are required and optional fields. 
-Proper JSON Schema is generated for basic language features. 
-* February 6 (Check-in 4):
-TBD (we decided it’s better to decide at the beginning of each week what our goals are)
-* February 13 (Check in 5):
-TBD
+
+- January 30 (Check-in 3):
+  Before conducting the user study, we should have a “vertical slice” supporting schemas with the following constraints:
+  Fields must be support 4 primitives.
+  Support for required fields are required and optional fields.
+  Proper JSON Schema is generated for basic language features.
+- February 6 (Check-in 4):
+  TBD (we decided it’s better to decide at the beginning of each week what our goals are)
+- February 13 (Check in 5):
+  TBD
 
 # Check-In 3
 
@@ -239,3 +246,106 @@ Right now, we have tests ensuring that:
 - Any non-supported field types (non-primitive types so far) also throw an error
 
 The error messages are mainly for missing tokens or unsupported tokens right now and don't give more high-level helpful comments.
+
+# CPSC 410 - Checkin 4
+
+## Status of Implementation
+
+### Component-wise Progress
+
+#### If Statement
+
+- Design completed
+- Waiting for implementation
+- AST format and grammar ready
+
+#### Last Rich Feature
+
+- Awaiting confirmation on whether design meets rich feature requirements
+- Need to confirm if **import** qualifies as a rich feature to support mutable states without explicit schema declarations
+
+### Test Status
+
+#### Passing Tests
+
+- **All 32 current tests are passing** ✓
+
+#### Tests Still Needed
+
+- Error handling tests for syntactical errors in the DSL
+- Tests for remaining rich features:
+  - Conditionals
+  - Composition
+
+---
+
+## Plans for Final User Study
+
+### Major Differences from Previous Study
+
+1. **Language Feature Changes**
+
+   - Changed one rich language feature to include **mutable state**
+   - Removed inheritance
+   - Incorporated feedback on `@optional` placement in field definitions
+
+2. **Potential UI Integration**
+
+   - Previous users suggested having a UI
+   - If UI implementation completes, next user study will use UI instead of code editor
+
+3. **Improved Documentation Process**
+
+   - Previous observation: need to carefully review DSL documentation with users before having them write in the language
+   - Will implement this approach in final user study
+
+4. **User Selection**
+   - Must find suitable users **different from the first study**
+
+---
+
+## Planned Timeline for Remaining Days
+
+### Overview of Tasks
+
+- [ ] Conditionals
+- [ ] Composition
+- [ ] Guards against duplicate field names
+- [ ] UI for validation (requested from first user study)
+
+### Integration/End-to-End Testing Plans
+
+- Add end-to-end tests ensuring errors in schema definitions are properly output
+  - Example: `{path: "User/name", msg: "Invalid field name"}`
+  - **Issue:** Currently ANTLR just logs tokenization errors to console
+
+### Error Handling Improvements
+
+- Plan helpful error messages based on `EvaluationContext`
+- Ensure smooth error handling for common pitfalls:
+  - Incorrect fields
+  - Referencing undefined schemas
+- Piggyback off ANTLR's tokenization errors by outputting line/column
+- Suggest corrections for typos (e.g., "did you mean `add`?")
+
+### Bug-Fixing Time
+
+- Schedule dedicated time for bug fixes
+
+---
+
+## TA Feedback
+
+### Composition Design
+
+- ✓ Confirmed composition design plan works for last rich feature
+- **Requirement:** Must not rely on JSON Schema's `$ref`
+
+### Error Listener Implementation
+
+- Need to investigate ANTLR's `ErrorListener` for proper error message passing
+- Resource: [ANTLR ErrorListener API](https://www.antlr.org/api/Java/org/antlr/v4/runtime/ANTLRErrorListener.html)
+
+### End-to-End Testing
+
+- ✓ Confirmed: **No need** to test output JSON Schema using validation library like Ajv
