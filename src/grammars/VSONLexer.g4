@@ -9,6 +9,8 @@ SEMICOLON: ';';
 COMMA: ',';
 DOUBLE_QUOTE: '"';
 SINGLE_QUOTE: '\'';
+LBRACKET: '[';
+RBRACKET: ']';
 
 STRING: 'string';
 INTEGER: 'integer';
