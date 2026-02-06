@@ -8,12 +8,19 @@ import {
   FielddefContext,
   TypeContext,
   MutatestatementContext,
+  ToplevelifstatementContext,
+  HasConditionContext,
 } from './VSONParser.js';
 import type {
   Program,
   FieldDeclaration,
   MutateStatement,
+  Statement,
   TypeExpression,
+  TopLevelIfStatement,
+  ConditionExpression,
+  FunctionCallExpression,
+  NotExpression,
 } from '../ast/ast.js';
 
 export interface CSTNode {
@@ -149,6 +156,38 @@ function parseMutateStatement(stmt: MutatestatementContext): MutateStatement {
   throw new Error('Unknown mutate statement type');
 }
 
+function parseHasConditionToExpression(
+  hasCond: HasConditionContext,
+): ConditionExpression {
+  const schemaName = hasCond.IDENTIFIER()?.text ?? '';
+  const sa = hasCond.string_argument();
+  const fieldNameRaw =
+    (sa?.SQ_STRING_ARGUMENT() ?? sa?.DQ_STRING_ARGUMENT())?.symbol?.text ?? '';
+  const fieldName = fieldNameRaw.slice(1, -1);
+  const hasCall: FunctionCallExpression = {
+    type: 'FunctionCallExpression',
+    functionName: 'has',
+    args: [schemaName, fieldName],
+  };
+  if (hasCond.NOT()) {
+    return {type: 'NotExpression', argument: hasCall} as NotExpression;
+  }
+  return hasCall;
+}
+
+function parseTopLevelIfStatement(ifCtx: ToplevelifstatementContext): TopLevelIfStatement {
+  const hasCond = ifCtx.hasCondition();
+  const condition = parseHasConditionToExpression(hasCond);
+  const trueStatements: Statement[] = ifCtx
+    .mutatestatement()
+    .map((m: MutatestatementContext) => parseMutateStatement(m));
+  return {
+    type: 'TopLevelIfStatement',
+    condition,
+    trueStatements,
+  };
+}
+
 function buildAST(programContext: ProgramContext): Program {
   const schemadeclContext = programContext.schemadecl()[0]; // TODO: handle multiple schemas
 
@@ -161,9 +200,18 @@ function buildAST(programContext: ProgramContext): Program {
 
   const schemaName = schemadeclContext.IDENTIFIER()?.text ?? '';
   const fields = (schemadeclContext.fielddef() ?? []).map(parseFieldDef);
-  const mutateStatements = programContext
-    .mutatestatement()
-    .map(parseMutateStatement);
+  const statements: Statement[] = [];
+  for (const stmt of programContext.statement()) {
+    const mutCtx = stmt.mutatestatement();
+    if (mutCtx) {
+      statements.push(parseMutateStatement(mutCtx));
+    } else {
+      const ifCtx = stmt.toplevelifstatement();
+      if (ifCtx) {
+        statements.push(parseTopLevelIfStatement(ifCtx));
+      }
+    }
+  }
 
   return {
     type: 'Program',
@@ -173,7 +221,7 @@ function buildAST(programContext: ProgramContext): Program {
         name: schemaName,
         fields,
       },
-      ...mutateStatements,
+      ...statements,
     ],
   };
 }
