@@ -301,11 +301,19 @@ describe('Parser', () => {
 
     const schemadecl = cst.children?.[0] as CSTNode | undefined;
     const fielddefTags = schemadecl?.children?.find(
-      (c: CSTNode) => c.type === 'fielddef' && c.children?.some((cc: CSTNode) => cc.value === 'tags'),
+      (c: CSTNode) =>
+        c.type === 'fielddef' &&
+        c.children?.some((cc: CSTNode) => cc.value === 'tags'),
     ) as CSTNode | undefined;
     expect(fielddefTags).toBeDefined();
-    const typeNode = fielddefTags?.children?.find((c: CSTNode) => c.type === 'type') as CSTNode | undefined;
-    expect(typeNode?.children?.map((c: CSTNode) => c.value)).toEqual(['float', '[', ']']);
+    const typeNode = fielddefTags?.children?.find(
+      (c: CSTNode) => c.type === 'type',
+    ) as CSTNode | undefined;
+    expect(typeNode?.children?.map((c: CSTNode) => c.value)).toEqual([
+      'float',
+      '[',
+      ']',
+    ]);
   });
 
   test('parses mutate add with array type', () => {
@@ -315,10 +323,20 @@ describe('Parser', () => {
     `;
     const cst = parseToCST(source);
 
-    const mutateStmt = cst.children?.find((c: CSTNode) => c.type === 'mutatestatement') as CSTNode | undefined;
-    const mutateAdd = mutateStmt?.children?.find((c: CSTNode) => c.type === 'mutateAdd') as CSTNode | undefined;
-    const typeNode = mutateAdd?.children?.find((c: CSTNode) => c.type === 'type') as CSTNode | undefined;
-    expect(typeNode?.children?.map((c: CSTNode) => c.value)).toEqual(['float', '[', ']']);
+    const mutateStmt = cst.children?.find(
+      (c: CSTNode) => c.type === 'mutatestatement',
+    ) as CSTNode | undefined;
+    const mutateAdd = mutateStmt?.children?.find(
+      (c: CSTNode) => c.type === 'mutateAdd',
+    ) as CSTNode | undefined;
+    const typeNode = mutateAdd?.children?.find(
+      (c: CSTNode) => c.type === 'type',
+    ) as CSTNode | undefined;
+    expect(typeNode?.children?.map((c: CSTNode) => c.value)).toEqual([
+      'float',
+      '[',
+      ']',
+    ]);
   });
 
   test('parse() returns AST with array type in schema field', () => {
@@ -331,8 +349,9 @@ describe('Parser', () => {
     const ast = parse(source);
 
     const stmt = ast.statements[0];
-    if (!isSchemaDeclaration(stmt)) throw new Error('expected SchemaDeclaration');
-    const tagsField = stmt.fields.find((f) => f.name === 'tags');
+    if (!isSchemaDeclaration(stmt))
+      throw new Error('expected SchemaDeclaration');
+    const tagsField = stmt.fields.find(f => f.name === 'tags');
     expect(tagsField).toEqual({
       type: 'FieldDeclaration',
       name: 'tags',
@@ -350,9 +369,14 @@ describe('Parser', () => {
     const ast = parse(source);
 
     const stmt = ast.statements[0];
-    if (!isSchemaDeclaration(stmt)) throw new Error('expected SchemaDeclaration');
+    if (!isSchemaDeclaration(stmt))
+      throw new Error('expected SchemaDeclaration');
     const field = stmt.fields[0];
-    expect(field.fieldType).toEqual({type: 'TypeExpression', typeName: 'integer', isArray: true});
+    expect(field.fieldType).toEqual({
+      type: 'TypeExpression',
+      typeName: 'integer',
+      isArray: true,
+    });
     expect(field.optional).toBe(true);
   });
 
@@ -363,7 +387,9 @@ describe('Parser', () => {
     `;
     const ast = parse(source);
 
-    const mutateAdd = ast.statements.find((s: {type: string}) => s.type === 'MutateAdd');
+    const mutateAdd = ast.statements.find(
+      (s: {type: string}) => s.type === 'MutateAdd',
+    );
     expect(mutateAdd).toEqual({
       type: 'MutateAdd',
       schemaName: 'User',
