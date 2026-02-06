@@ -200,4 +200,44 @@ describe('Lexer', () => {
       {type: 'RBRACE', value: '}'},
     ]);
   });
+
+  test('lexes empty schema', () => {
+    const source = `schema Empty { }`;
+    const tokens = tokenize(source);
+    expect(tokens).toEqual([
+      {type: 'SCHEMA', value: 'schema'},
+      {type: 'IDENTIFIER', value: 'Empty'},
+      {type: 'LBRACE', value: '{'},
+      {type: 'RBRACE', value: '}'},
+    ]);
+  });
+
+  test('lexes all primitive type keywords', () => {
+    const source = `
+      schema Primitives {
+        a: string;
+        b: integer;
+        c: float;
+        d: boolean;
+      }
+    `;
+    const tokens = tokenize(source);
+    const types = tokens.filter(t => ['STRING', 'INTEGER', 'FLOAT', 'BOOLEAN'].includes(t.type));
+    expect(types.map(t => t.type)).toEqual(['STRING', 'INTEGER', 'FLOAT', 'BOOLEAN']);
+    expect(types.map(t => t.value)).toEqual(['string', 'integer', 'float', 'boolean']);
+  });
+
+  test('lexes minimal remove statement', () => {
+    const source = `remove(User, "field");`;
+    const tokens = tokenize(source);
+    expect(tokens).toEqual([
+      {type: 'REMOVE', value: 'remove'},
+      {type: 'LPAREN', value: '('},
+      {type: 'IDENTIFIER', value: 'User'},
+      {type: 'COMMA', value: ','},
+      {type: 'DQ_STRING_ARGUMENT', value: '"field"'},
+      {type: 'RPAREN', value: ')'},
+      {type: 'SEMICOLON', value: ';'},
+    ]);
+  });
 });
