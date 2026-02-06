@@ -39,4 +39,4 @@ pnpm-debug.log*
 
 # Optional: uncomment to ignore example input/output (if you prefer not to commit them)
 # input/*.vson
-# output/*.json
+output/*.json
