@@ -23,7 +23,7 @@ npm install -g pnpm
 ```bash
 pnpm install          # Install dependencies
 pnpm test             # Run tests
-pnpm compile:example  # Compile input/user.vson → output/user.json
+pnpm compile:default  # Compile input/user.vson → output/schema.json
 
 ```
 
@@ -72,6 +72,19 @@ tests/
 
 ---
 
+## Pipeline
+
+The compiler turns `.vson` source into JSON Schema in four stages:
+
+1. **Lexing** — character stream → tokens (VSONLexer)
+2. **Parsing** — tokens → CST → AST (VSONParser, `buildAST()`)
+3. **Evaluation** — AST → evaluation context (EvaluationVisitor: schema declarations, field declarations with optional/array types, mutate statements; `resolveType()` handles builtins and arrays)
+4. **Generation** — context → JSON Schema Draft 2020-12 (Generator)
+
+Diagram: [`pipeline.mmd`](pipeline.mmd) (Mermaid). Rendered: ![Pipeline](pipeline.png)
+
+---
+
 ## DSL Syntax
 
 ### Current Syntax
@@ -80,15 +93,16 @@ tests/
 schema User {
   name: string;
   age: integer;
-  toBeRemoved: boolean;
+  shouldBeGone: boolean;
+  notRequired: boolean @optional;
 }
 
-add(User, "email", string);
-addOptional(User, "nickname", string);
-remove(User, "toBeRemoved");
+add(User, "friends", string[]);
+remove(User, "shouldBeGone");
+addOptional(User, "recentPurchases", float[]);
 ```
 
-**Built-in types** (`src/builtin/builtin.ts`): `string`, `integer`, `float`, `number`, `boolean` → JSON Schema types. Mutable statements (`add`, `addOptional`, `remove`) run after the schema declaration and modify the schema state.
+**Built-in types** (`src/builtin/builtin.ts`): `string`, `integer`, `float`, `number`, `boolean` → JSON Schema types. Any built-in type can be used as an **array** with `Type[]` (e.g. `string[]`, `integer[]`). Fields can be marked **inline optional** with `@optional`. Mutable statements (`add`, `addOptional`, `remove`) run after the schema declaration and modify the schema state.
 
 ---
 
@@ -98,11 +112,13 @@ Mutable operations allow post-declaration schema modification. They execute sequ
 
 ### Syntax
 
-| Operation     | Syntax                                        | Description                                  |
-| ------------- | --------------------------------------------- | -------------------------------------------- |
-| `add`         | `add(SchemaName, "fieldName", type);`         | Adds a required field to an existing schema  |
-| `addOptional` | `addOptional(SchemaName, "fieldName", type);` | Adds an optional field to an existing schema |
-| `remove`      | `remove(SchemaName, "fieldName");`            | Removes a field from an existing schema      |
+| Operation     | Syntax                                            | Description                                  |
+| ------------- | ------------------------------------------------- | -------------------------------------------- |
+| `add`         | `add(SchemaName, "fieldName", type);`             | Adds a required field to an existing schema  |
+| `addOptional` | `addOptional(SchemaName, "fieldName", type);`     | Adds an optional field to an existing schema |
+| `remove`      | `remove(SchemaName, "fieldName");`                | Removes a field from an existing schema      |
+
+**Types** in mutable operations can be scalars (`string`, `integer`, …) or arrays (`string[]`, `float[]`, …).
 
 ### Example
 
@@ -134,18 +150,22 @@ Output:
 
 Target: **JSON Schema Draft 2020-12**
 
-Input:
+Input (matches `input/user.vson`):
 
 ```
 schema User {
   name: string;
   age: integer;
+  shouldBeGone: boolean;
+  notRequired: boolean @optional;
 }
-add(User, "email", string);
-addOptional(User, "nickname", string);
+
+add(User, "friends", string[]);
+remove(User, "shouldBeGone");
+addOptional(User, "recentPurchases", float[]);
 ```
 
-Output:
+Output (`output/schema.json`):
 
 ```json
 {
@@ -154,10 +174,11 @@ Output:
   "properties": {
     "name": {"type": "string"},
     "age": {"type": "integer"},
-    "email": {"type": "string"},
-    "nickname": {"type": "string"}
+    "notRequired": {"type": "boolean"},
+    "friends": {"type": "array", "items": {"type": "string"}},
+    "recentPurchases": {"type": "array", "items": {"type": "number"}}
   },
-  "required": ["name", "age", "email"]
+  "required": ["name", "age", "friends"]
 }
 ```
 
@@ -173,9 +194,9 @@ Output:
 | `pnpm build`           | Compile TypeScript to `dist/`                              |
 | `pnpm dev -- <args>`   | Run CLI without building (e.g. `pnpm dev -- compile ...`)  |
 | `pnpm start -- <args>` | Run built CLI (`node dist/index.js`)                       |
-| `pnpm compile:example` | Compile `input/user.vson` → `output/user.json`             |
+| `pnpm compile:default` | Compile `input/user.vson` → `output/schema.json`           |
 | `pnpm gen`             | Regenerate lexer/parser (run manually if you change grammars; requires Java). Not used by other scripts. |
-| `pnpm check`           | Full validation: build, test, compile:example, conflicts, strict TS. **No Java** — scripts do not run or require Java. |
+| `pnpm check`           | Full validation: build, test, compile:default, conflicts, strict TS. **No Java** — scripts do not run or require Java. |
 
 > **Note:** All scripts are cross-platform and work on Windows, macOS, and Linux.
 
@@ -215,19 +236,18 @@ Output:
 
 ## Current Limitations
 
-- Only one schema per file
-- No inline optional fields (`?` syntax) - optional fields are supported via `addOptional()`
-- No arrays or nested objects
+- Only one schema per file (multiple schemas may be output; single schema per file is the current convention)
+- No nested objects
 - No schema references/imports
-- Limited to 4 primitive types in grammar
+- Top-level conditionals (e.g. `if (flag) { ... }`) are in the AST but not yet wired to generation
 
 ---
 
 ## Planned Features
 
-- [x] Optional fields (via `addOptional()` - inline `age?: integer` syntax pending)
+- [x] Inline optional fields (`field: type @optional`)
 - [x] Mutable state operations (`add`, `addOptional`, `remove`)
-- [ ] Array types (`tags: string[]`)
+- [x] Array types (`tags: string[]`, `float[]`, etc.)
 - [ ] Nested objects
 - [ ] Schema Composition (`address: Address`)
 - [ ] Ajv validation integration

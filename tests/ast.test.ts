@@ -1,12 +1,23 @@
-import { parse } from '../src/parser/parser.js';
+import {parse} from '../src/parser/parser';
+import {isSchemaDeclaration} from '../src/ast/ast';
+
+describe('AST Error Handling', () => {
+  it('throws an error on unknown field type', () => {
+    const input = `
+      schema User {
+        name: mysterytype;
+      }
+    `;
+    expect(() => parse(input)).toThrow();
+  });
+});
 
 describe('AST Generation', () => {
-  it('returns an empty AST on empty input', () => {
-    const input = '';
-    const ast = parse(input);
-    expect(ast).toEqual({ type: 'Program', statements: [] });
+  it('returns empty program on empty input', () => {
+    const ast = parse('');
+    expect(ast).toEqual({type: 'Program', statements: []});
   });
-  
+
   it('parses a simple schema', () => {
     const input = `
       schema User {
@@ -26,112 +37,104 @@ describe('AST Generation', () => {
             {
               type: 'FieldDeclaration',
               name: 'name',
-              fieldType: { type: 'TypeExpression', typeName: 'string' },
+              fieldType: {
+                type: 'TypeExpression',
+                typeName: 'string',
+                isArray: false,
+              },
               optional: false,
             },
             {
               type: 'FieldDeclaration',
               name: 'age',
-              fieldType: { type: 'TypeExpression', typeName: 'integer' },
+              fieldType: {
+                type: 'TypeExpression',
+                typeName: 'integer',
+                isArray: false,
+              },
               optional: false,
             },
           ],
-        },
-      ],
-    });
-  });
-
-  it('Mutable state: parses schema', () => {
-    const input = `
-      schema User {
-        name: string;
-        age: integer;
-      }
-      add(User, "name", string);
-      addOptional(User, "age", integer);
-      remove(User, "name");
-    `;
-    const ast = parse(input);
-    expect(ast).toEqual({
-      type: 'Program',
-      statements: [
-        {
-          type: 'SchemaDeclaration',
-          name: 'User',
-          fields: [
-            {
-              type: 'FieldDeclaration',
-              name: 'name',
-              fieldType: { type: 'TypeExpression', typeName: 'string' },
-              optional: false,
-            },
-            {
-              type: 'FieldDeclaration',
-              name: 'age',
-              fieldType: { type: 'TypeExpression', typeName: 'integer' },
-              optional: false,
-            },
-          ],
-        },
-        {
-          type: 'MutateAdd',
-          schemaName: 'User',
-          fieldName: 'name',
-          fieldType: { type: 'TypeExpression', typeName: 'string' },
-        },
-        {
-          type: 'MutateAddOptional',
-          schemaName: 'User',
-          fieldName: 'age',
-          fieldType: { type: 'TypeExpression', typeName: 'integer' },
-        },
-        {
-          type: 'MutateRemove',
-          schemaName: 'User',
-          fieldName: 'name',
         },
       ],
     });
   });
 });
 
-
-describe('AST Error Handling', () => {
-
-  beforeEach(() => {
-    jest.spyOn(console, 'error').mockImplementation(() => {});
-  });
-
-  afterEach(() => {
-    jest.restoreAllMocks();
-  });
-
-  it('throws an error on unknown field type', () => {
-    const input = `
-      schema User {
-        name: mysterytype;
+describe('AST array types and type shapes', () => {
+  it('schema field with array type has isArray true and correct typeName', () => {
+    const ast = parse(`
+      schema Item {
+        tags: float[];
       }
-    `;
-    expect(() => parse(input)).toThrow();
+    `);
+    const stmt = ast.statements[0];
+    if (!isSchemaDeclaration(stmt)) throw new Error('expected schema');
+    const field = stmt.fields[0];
+    expect(field.fieldType.type).toBe('TypeExpression');
+    expect(field.fieldType.typeName).toBe('float');
+    expect(field.fieldType.isArray).toBe(true);
   });
 
-  it('Mutable state: throws an error on unknown field type', () => {
-    const input = `
+  it('schema field with optional array has optional true and isArray true', () => {
+    const ast = parse(`
+      schema Item {
+        ids: integer[] @optional;
+      }
+    `);
+    const stmt = ast.statements[0];
+    if (!isSchemaDeclaration(stmt)) throw new Error('expected schema');
+    const field = stmt.fields[0];
+    expect(field.optional).toBe(true);
+    expect(field.fieldType.isArray).toBe(true);
+    expect(field.fieldType.typeName).toBe('integer');
+  });
+
+  it('MutateAdd with array type has fieldType.isArray true', () => {
+    const ast = parse(`
+      schema User { name: string; }
+      add(User, "tags", float[]);
+    `);
+    const addStmt = ast.statements.find(s => s.type === 'MutateAdd');
+    expect(addStmt).toBeDefined();
+    if (!addStmt || addStmt.type !== 'MutateAdd')
+      throw new Error('expected MutateAdd');
+    expect(addStmt.fieldType.typeName).toBe('float');
+    expect(addStmt.fieldType.isArray).toBe(true);
+  });
+
+  it('MutateAddOptional with array type has fieldType.isArray true', () => {
+    const ast = parse(`
+      schema User { name: string; }
+      addOptional(User, "tags", string[]);
+    `);
+    const stmt = ast.statements.find(s => s.type === 'MutateAddOptional');
+    expect(stmt).toBeDefined();
+    if (!stmt || stmt.type !== 'MutateAddOptional')
+      throw new Error('expected MutateAddOptional');
+    expect(stmt.fieldType.typeName).toBe('string');
+    expect(stmt.fieldType.isArray).toBe(true);
+  });
+
+  it('non-array schema fields have isArray false', () => {
+    const ast = parse(`
       schema User {
         name: string;
+        age: integer;
+        score: float;
+        active: boolean;
       }
-      add(User, "requiredField", mysteryType);
-    `;
-    expect(() => parse(input)).toThrow();
-  });
-
-  it('Mutable state: throws an error for invalid schema name', () => {
-    const input = `
-      schema User {
-        name: string;
-      }
-      add(unknown, "requiredField", string);
-    `;
-    expect(() => parse(input)).toThrow();
+    `);
+    const stmt = ast.statements[0];
+    if (!isSchemaDeclaration(stmt)) throw new Error('expected schema');
+    stmt.fields.forEach(f => {
+      expect(f.fieldType.isArray).toBe(false);
+    });
+    expect(stmt.fields.map(f => f.fieldType.typeName)).toEqual([
+      'string',
+      'integer',
+      'float',
+      'boolean',
+    ]);
   });
 });

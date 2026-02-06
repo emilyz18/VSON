@@ -17,9 +17,4 @@ argument: IDENTIFIER
         | type
         ;
 string_argument: SQ_STRING_ARGUMENT | DQ_STRING_ARGUMENT;
-type: STRING
-    | INTEGER
-    | FLOAT
-    | BOOLEAN
-    | IDENTIFIER
-    ;
+type: (STRING | INTEGER | FLOAT | BOOLEAN | IDENTIFIER) (LBRACKET RBRACKET)?;
