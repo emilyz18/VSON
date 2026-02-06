@@ -24,6 +24,11 @@ ADD_OPTIONAL: 'addOptional';
 ADD: 'add';
 REMOVE: 'remove';
 
+IF: 'if';
+HAS: 'has';
+
+NOT: '!';
+
 IDENTIFIER: [A-Z][a-zA-Z]*;
 FIELD: [a-z][a-zA-Z]*;
 

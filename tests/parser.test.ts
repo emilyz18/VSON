@@ -149,71 +149,92 @@ describe('Parser', () => {
           ],
         },
         {
-          type: 'mutatestatement',
+          type: 'statement',
           children: [
             {
-              type: 'mutateAdd',
+              type: 'mutatestatement',
               children: [
-                {type: 'add', value: 'add'},
-                {type: '(', value: '('},
-                {type: 'User', value: 'User'},
-                {type: ',', value: ','},
                 {
-                  type: 'string_argument',
-                  children: [{type: '"name"', value: '"name"'}],
+                  type: 'mutateAdd',
+                  children: [
+                    {type: 'add', value: 'add'},
+                    {type: '(', value: '('},
+                    {type: 'User', value: 'User'},
+                    {type: ',', value: ','},
+                    {
+                      type: 'string_argument',
+                      children: [
+                        {type: '"name"', value: '"name"'},
+                      ],
+                    },
+                    {type: ',', value: ','},
+                    {
+                      type: 'type',
+                      children: [{type: 'string', value: 'string'}],
+                    },
+                    {type: ')', value: ')'},
+                    {type: ';', value: ';'},
+                  ],
                 },
-                {type: ',', value: ','},
-                {
-                  type: 'type',
-                  children: [{type: 'string', value: 'string'}],
-                },
-                {type: ')', value: ')'},
-                {type: ';', value: ';'},
               ],
             },
           ],
         },
         {
-          type: 'mutatestatement',
+          type: 'statement',
           children: [
             {
-              type: 'mutateAddOptional',
+              type: 'mutatestatement',
               children: [
-                {type: 'addOptional', value: 'addOptional'},
-                {type: '(', value: '('},
-                {type: 'User', value: 'User'},
-                {type: ',', value: ','},
                 {
-                  type: 'string_argument',
-                  children: [{type: "'age'", value: "'age'"}],
-                },
-                {type: ',', value: ','},
-                {
-                  type: 'type',
-                  children: [{type: 'integer', value: 'integer'}],
-                },
-                {type: ')', value: ')'},
-                {type: ';', value: ';'},
+                  type: 'mutateAddOptional',
+                  children: [
+                    {type: 'addOptional', value: 'addOptional'},
+                    {type: '(', value: '('},
+                    {type: 'User', value: 'User'},
+                    {type: ',', value: ','},
+                    {
+                      type: 'string_argument',
+                      children: [
+                        {type: "'age'", value: "'age'"},
+                      ],
+                    },
+                    {type: ',', value: ','},
+                    {
+                      type: 'type',
+                      children: [{type: 'integer', value: 'integer'}],
+                    },
+                    {type: ')', value: ')'},
+                    {type: ';', value: ';'},
+                  ],
+                }
               ],
             },
           ],
         },
         {
-          type: 'mutatestatement',
+          type: 'statement',
           children: [
             {
-              type: 'mutateRemove',
+              type: 'mutatestatement',
               children: [
-                {type: 'remove', value: 'remove'},
-                {type: '(', value: '('},
-                {type: 'User', value: 'User'},
-                {type: ',', value: ','},
                 {
-                  type: 'string_argument',
-                  children: [{type: '"name"', value: '"name"'}],
+                  type: 'mutateRemove',
+                  children: [
+                    {type: 'remove', value: 'remove'},
+                    {type: '(', value: '('},
+                    {type: 'User', value: 'User'},
+                    {type: ',', value: ','},
+                    {
+                      type: 'string_argument',
+                      children: [
+                        {type: '"name"', value: '"name"'},
+                      ],
+                    },
+                    {type: ')', value: ')'},
+                    {type: ';', value: ';'},
+                  ],
                 },
-                {type: ')', value: ')'},
-                {type: ';', value: ';'},
               ],
             },
           ],
@@ -290,6 +311,116 @@ describe('Parser', () => {
     });
   });
 
+  test('parses top-level if statements', () => {
+    const source = `
+      schema User {
+        name: string;
+        age: integer;
+      }
+      
+      if ( !has(User, "name") ) {
+        add(User, "name", string);
+      }
+    `;
+
+    const cst = parseToCST(source);
+
+    expect(cst).toEqual({
+      type: 'program',
+      children: [
+        {
+          type: 'schemadecl',
+          children: [
+            {type: 'schema', value: 'schema'},
+            {type: 'User', value: 'User'},
+            {type: '{', value: '{'},
+            {
+              type: 'fielddef',
+              children: [
+                {type: 'name', value: 'name'},
+                {type: ':', value: ':'},
+                {type: 'type', children: [{type: 'string', value: 'string'}]},
+                {type: ';', value: ';'},
+              ],
+            },
+            {
+              type: 'fielddef',
+              children: [
+                {type: 'age', value: 'age'},
+                {type: ':', value: ':'},
+                {type: 'type', children: [{type: 'integer', value: 'integer'}]},
+                {type: ';', value: ';'},
+              ],
+            },
+            {type: '}', value: '}'},
+          ],
+        },
+        {
+          type: 'statement',
+          children: [
+            {
+              type: 'toplevelifstatement',
+              children: [
+                {type: 'if', value: 'if'},
+                {type: '(', value: '('},
+                {
+                  type: 'hasCondition',
+                  children: [
+                    {type: '!', value: '!'},
+                    {type: 'has', value: 'has'},
+                    {type: '(', value: '('},
+                    {type: 'User', value: 'User'},
+                    {type: ',', value: ','},
+                    {
+                      type: 'string_argument',
+                      children: [
+                        {type: '"name"', value: '"name"'},
+                      ],
+                    },
+                    {type: ')', value: ')'},
+                  ],
+                },
+                {type: ')', value: ')'},
+                {type: '{', value: '{'},
+                {
+                  type: 'mutatestatement',
+                  children: [
+                    {
+                      type: 'mutateAdd',
+                      children: [
+                        {type: 'add', value: 'add'},
+                        {type: '(', value: '('},
+                        {type: 'User', value: 'User'},
+                        {type: ',', value: ','},
+                        {
+                          type: 'string_argument',
+                          children: [
+                            {type: '"name"', value: '"name"'},
+                          ],
+                        },
+                        {type: ',', value: ','},
+                        {
+                          type: 'type',
+                          children: [
+                            {type: 'string', value: 'string'},
+                          ],
+                        },
+                        {type: ')', value: ')'},
+                        {type: ';', value: ';'},
+                      ],
+                    },
+                  ],
+                },
+                {type: '}', value: '}'},
+              ],
+            },
+          ],
+        },
+        {type: '<EOF>', value: '<EOF>'},
+      ],
+    });
+  });
+
   test('parses schema with array type in field', () => {
     const source = `
       schema User {
@@ -323,9 +454,16 @@ describe('Parser', () => {
     `;
     const cst = parseToCST(source);
 
-    const mutateStmt = cst.children?.find(
-      (c: CSTNode) => c.type === 'mutatestatement',
-    ) as CSTNode | undefined;
+    function findInCST(node: CSTNode | undefined, type: string): CSTNode | undefined {
+      if (!node) return undefined;
+      if (node.type === type) return node;
+      for (const c of node.children ?? []) {
+        const found = findInCST(c, type);
+        if (found) return found;
+      }
+      return undefined;
+    }
+    const mutateStmt = findInCST(cst, 'mutatestatement') as CSTNode | undefined;
     const mutateAdd = mutateStmt?.children?.find(
       (c: CSTNode) => c.type === 'mutateAdd',
     ) as CSTNode | undefined;
