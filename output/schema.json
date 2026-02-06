@@ -5,7 +5,19 @@
     "name": {
       "type": "string"
     },
-    "tags": {
+    "age": {
+      "type": "integer"
+    },
+    "notRequired": {
+      "type": "boolean"
+    },
+    "friends": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "recentPurchases": {
       "type": "array",
       "items": {
         "type": "number"
@@ -14,6 +26,7 @@
   },
   "required": [
     "name",
-    "tags"
+    "age",
+    "friends"
   ]
 }
