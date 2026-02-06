@@ -259,11 +259,6 @@ The error messages are mainly for missing tokens or unsupported tokens right now
 - Waiting for implementation
 - AST format and grammar ready
 
-#### Last Rich Feature
-
-- Awaiting confirmation on whether design meets rich feature requirements
-- Need to confirm if **import** qualifies as a rich feature to support mutable states without explicit schema declarations
-
 ### Test Status
 
 #### Passing Tests
