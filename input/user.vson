@@ -1,9 +1,7 @@
 schema User {
-  name: integer;
+  name: string;
   age: integer;
-  toBeRemoved: boolean;
+  isHuman: boolean @optional;
 }
 
-add(User, "requiredField", string);
-addOptional(User, "optionalField", string);
-remove(User, "toBeRemoved");
+add(User, "requireMe", float);

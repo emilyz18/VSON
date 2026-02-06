@@ -11,8 +11,9 @@ import {getBuiltinType, isBuiltinType} from '../builtin/builtin.js';
 
 /**
  * Visitor that evaluates the AST and builds an EvaluationContext.
+ * EvaluationContext is essential data container for generating JSON Schema.
  *
- * This separates the traversal logic from the evaluation logic,
+ * Class created to separates the traversal logic from the evaluation logic,
  * making it easier to add new operations (type checking, validation, etc.)
  * without modifying the AST structure.
  */
@@ -30,18 +31,6 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
     return this.context;
   }
 
-  override visitProgram(node: Program): void {
-    // Visit all statements (schema declarations)
-    for (const statement of node.statements) {
-      if (statement.type === 'SchemaDeclaration') {
-        this.visitSchemaDeclaration(statement);
-      }
-      else if (statement.type === 'MutateAdd' || statement.type === 'MutateAddOptional' || statement.type === 'MutateRemove') {
-        this.visitMutateStatement(statement);
-      }
-    }
-  }
-
   /**
    * Mutable state: statements run in source order and modify the schema.
    * - MutateAdd: add a required property.
@@ -56,15 +45,21 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
 
     switch (node.type) {
       case 'MutateAdd':
-        schemaState.properties[node.fieldName] = this.resolveType(node.fieldType) as object;
+        schemaState.properties[node.fieldName] = this.resolveType(
+          node.fieldType,
+        ) as object;
         schemaState.required.push(node.fieldName);
         break;
       case 'MutateAddOptional':
-        schemaState.properties[node.fieldName] = this.resolveType(node.fieldType) as object;
+        schemaState.properties[node.fieldName] = this.resolveType(
+          node.fieldType,
+        ) as object;
         break;
       case 'MutateRemove':
         delete schemaState.properties[node.fieldName];
-        schemaState.required = schemaState.required.filter(prop => prop !== node.fieldName);
+        schemaState.required = schemaState.required.filter(
+          prop => prop !== node.fieldName,
+        );
         break;
     }
   }

@@ -11,7 +11,7 @@
     "start": "node dist/index.js",
     "dev": "tsx src/index.ts",
     "cli": "tsx src/index.ts",
-    "compile:example": "pnpm dev -- compile input/user.vson -o output/user.json",
+    "compile:default": "pnpm dev -- compile input/user.vson -o output/schema.json",
     "pretest": "tsx scripts/pretest.ts",
     "test": "jest",
     "gen-lexer": "antlr4ts -o src/lexer -Xexact-output-dir src/grammars/VSONLexer.g4",
