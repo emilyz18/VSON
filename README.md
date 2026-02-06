@@ -23,9 +23,7 @@ npm install -g pnpm
 ```bash
 pnpm install          # Install dependencies
 pnpm test             # Run tests
-pnpm test tests/ast.test.ts # Run specific test files, eg. tests/ast.test.ts
 pnpm compile:example  # Compile input/user.vson → output/user.json
-pnpm gen             # Run ANTLR files
 
 ```
 
@@ -171,6 +169,7 @@ Output:
 | ---------------------- | ---------------------------------------------------------- |
 | `pnpm install`         | Install dependencies                                       |
 | `pnpm test`            | Run Jest tests (pretest runs scripts/pretest.ts first)     |
+| `pnpm test tests/ast.test.ts` | Run specific test files, e.g. `tests/ast.test.ts`         |
 | `pnpm build`           | Compile TypeScript to `dist/`                              |
 | `pnpm dev -- <args>`   | Run CLI without building (e.g. `pnpm dev -- compile ...`)  |
 | `pnpm start -- <args>` | Run built CLI (`node dist/index.js`)                       |

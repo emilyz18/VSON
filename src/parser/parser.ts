@@ -54,11 +54,12 @@ function cstFromTree(
 }
 
 function parseType(typeContext: TypeContext): TypeExpression {
-  let typeName = 'string';
+  let typeName;
   if (typeContext.STRING()) typeName = 'string';
   else if (typeContext.INTEGER()) typeName = 'integer';
   else if (typeContext.FLOAT()) typeName = 'float';
   else if (typeContext.BOOLEAN()) typeName = 'boolean';
+  else throw new Error('Unknown type in field or mutable statement');
 
   return {
     type: 'TypeExpression',
@@ -110,7 +111,7 @@ function buildAST(programContext: ProgramContext): Program {
       ) {
         throw new Error(`Unknown type for field '${fieldName}'`);
       }
-
+      
       return {
         type: 'FieldDeclaration',
         name: fieldName,
