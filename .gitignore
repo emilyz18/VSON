@@ -36,3 +36,7 @@ pnpm-debug.log*
 
 # TypeScript
 *.tsbuildinfo
+
+# Optional: uncomment to ignore example input/output (if you prefer not to commit them)
+# input/*.vson
+output/*.json

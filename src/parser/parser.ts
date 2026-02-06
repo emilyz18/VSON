@@ -5,11 +5,19 @@ import {VSONLexer} from '../lexer/VSONLexer.js';
 import {
   VSONParser,
   ProgramContext,
-  SchemadeclContext,
   FielddefContext,
+  TypeContext,
+  MutatestatementContext,
 } from './VSONParser.js';
-import type {Program, FieldDeclaration} from '../ast/ast.js';
-import type {Token} from '../lexer/lexer.js';
+import type {
+  Program,
+  FieldDeclaration,
+  MutateStatement,
+  MutateAdd,
+  MutateAddOptional,
+  MutateRemove,
+  TypeExpression,
+} from '../ast/ast.js';
 
 export interface CSTNode {
   type: string;
@@ -45,8 +53,40 @@ function cstFromTree(
   };
 }
 
+function parseType(typeContext: TypeContext): TypeExpression {
+  let typeName;
+  if (typeContext.STRING()) typeName = 'string';
+  else if (typeContext.INTEGER()) typeName = 'integer';
+  else if (typeContext.FLOAT()) typeName = 'float';
+  else if (typeContext.BOOLEAN()) typeName = 'boolean';
+  else throw new Error('Unknown type in field or mutable statement');
+
+  return {
+    type: 'TypeExpression',
+    typeName,
+  };
+}
+
+function extractMutateFields(ctx: {
+  IDENTIFIER(): TerminalNode | undefined;
+  string_argument(): {
+    SQ_STRING_ARGUMENT(): TerminalNode | undefined;
+    DQ_STRING_ARGUMENT(): TerminalNode | undefined;
+  } | undefined;
+}, label: string): {schemaName: string; fieldName: string} {
+  const schemaName = ctx.IDENTIFIER()?.text;
+  const sa = ctx.string_argument();
+  const fieldNameRaw =
+    (sa?.SQ_STRING_ARGUMENT() ?? sa?.DQ_STRING_ARGUMENT())?.symbol?.text ?? '';
+
+  if (!schemaName) throw new Error(`${label} is missing schema name`);
+  if (!fieldNameRaw) throw new Error(`${label} is missing field name`);
+
+  return {schemaName, fieldName: fieldNameRaw.slice(1, -1)};
+}
+
 function buildAST(programContext: ProgramContext): Program {
-  const schemadeclContext = programContext.schemadecl();
+  const schemadeclContext = programContext.schemadecl()[0]; // TODO: handle multiple schemas
 
   if (!schemadeclContext) {
     return {
@@ -63,23 +103,69 @@ function buildAST(programContext: ProgramContext): Program {
       const fieldName = fieldDef.FIELD()?.text ?? '';
       const typeContext = fieldDef.type();
 
-      let typeName = 'string';
-      if (typeContext.STRING()) typeName = 'string';
-      else if (typeContext.INTEGER()) typeName = 'integer';
-      else if (typeContext.FLOAT()) typeName = 'float';
-      else if (typeContext.BOOLEAN()) typeName = 'boolean';
-
+      if (
+        !typeContext.STRING() &&
+        !typeContext.INTEGER() &&
+        !typeContext.FLOAT() &&
+        !typeContext.BOOLEAN()
+      ) {
+        throw new Error(`Unknown type for field '${fieldName}'`);
+      }
+      
       return {
         type: 'FieldDeclaration',
         name: fieldName,
-        fieldType: {
-          type: 'TypeExpression',
-          typeName,
-        },
-        optional: false,
+        fieldType: parseType(typeContext),
+        optional: fieldDef.OPTIONAL() ? true : false,
       };
     },
   );
+
+  const mutateStatements: MutateStatement[] = programContext
+    .mutatestatement()
+    .map((stmt: MutatestatementContext) => {
+      const addCtx = stmt.mutateAdd();
+      const addOptionalCtx = stmt.mutateAddOptional();
+      const removeCtx = stmt.mutateRemove();
+
+      if (addCtx) {
+        const {schemaName, fieldName} = extractMutateFields(addCtx, 'MutateAdd');
+        const typeCtx = addCtx.type();
+        if (!typeCtx) throw new Error('MutateAdd is missing field type');
+
+        return {
+          type: 'MutateAdd',
+          schemaName,
+          fieldName,
+          fieldType: parseType(typeCtx),
+        } as MutateAdd;
+      }
+
+      if (addOptionalCtx) {
+        const {schemaName, fieldName} = extractMutateFields(addOptionalCtx, 'MutateAddOptional');
+        const typeCtx = addOptionalCtx.type();
+        if (!typeCtx) throw new Error('MutateAddOptional is missing field type');
+
+        return {
+          type: 'MutateAddOptional',
+          schemaName,
+          fieldName,
+          fieldType: parseType(typeCtx),
+        } as MutateAddOptional;
+      }
+
+      if (removeCtx) {
+        const {schemaName, fieldName} = extractMutateFields(removeCtx, 'MutateRemove');
+
+        return {
+          type: 'MutateRemove',
+          schemaName,
+          fieldName,
+        } as MutateRemove;
+      }
+
+      throw new Error('Unknown mutate statement type');
+    });
 
   return {
     type: 'Program',
@@ -89,8 +175,18 @@ function buildAST(programContext: ProgramContext): Program {
         name: schemaName,
         fields,
       },
+      ...mutateStatements,
     ],
   };
+}
+
+function createParser(source: string): {parser: VSONParser; tree: ProgramContext} {
+  const inputStream = CharStreams.fromString(source);
+  const lexer = new VSONLexer(inputStream);
+  const tokenStream = new CommonTokenStream(lexer);
+  const parser = new VSONParser(tokenStream);
+  const tree = parser.program();
+  return {parser, tree};
 }
 
 /**
@@ -99,11 +195,7 @@ function buildAST(programContext: ProgramContext): Program {
  * This is the main entry used by the compile pipeline.
  */
 export function parse(source: string): Program {
-  const inputStream = CharStreams.fromString(source);
-  const lexer = new VSONLexer(inputStream);
-  const tokenStream = new CommonTokenStream(lexer);
-  const parser = new VSONParser(tokenStream);
-  const tree = parser.program();
+  const {tree} = createParser(source);
   return buildAST(tree);
 }
 
@@ -111,27 +203,6 @@ export function parse(source: string): Program {
  * Parses source into a CST (concrete syntax tree). Used by parser tests.
  */
 export function parseToCST(source: string): CSTNode {
-  const inputStream = CharStreams.fromString(source);
-  const lexer = new VSONLexer(inputStream);
-  const tokenStream = new CommonTokenStream(lexer);
-  const parser = new VSONParser(tokenStream);
-  const tree = parser.program();
+  const {parser, tree} = createParser(source);
   return cstFromTree(tree, parser);
-}
-
-/**
- * Parser class: builds an AST from tokens.
- * Re-lexes from joined token values; prefer parse(source) when you have raw source.
- */
-export class Parser {
-  private tokens: Token[];
-
-  constructor(tokens: Token[]) {
-    this.tokens = tokens;
-  }
-
-  parse(): Program {
-    const source = this.tokens.map(t => t.value).join(' ');
-    return parse(source);
-  }
 }

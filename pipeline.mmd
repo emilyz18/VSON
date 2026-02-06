@@ -1,0 +1,80 @@
+%% VSON Compiler Pipeline Diagram
+%% Converts VSON DSL to JSON Schema Draft 2020-12
+
+flowchart TB
+    subgraph Input
+        A[".vson Source File"]
+    end
+
+    subgraph Stage1["Stage 1: Lexing"]
+        B["CharStreams.fromString()"]
+        C["VSONLexer"]
+        D["CommonTokenStream"]
+    end
+
+    subgraph Stage2["Stage 2: Parsing"]
+        E["VSONParser"]
+        F["ProgramContext<br/>(CST)"]
+        G["buildAST()"]
+        H["Program<br/>(AST)"]
+    end
+
+    subgraph Stage3["Stage 3: Evaluation"]
+        I["Evaluator.evaluate()"]
+        J["EvaluationVisitor"]
+        K["visitProgram()"]
+        L["visitSchemaDeclaration()"]
+        M["visitFieldDeclaration()"]
+        N["visitMutateStatement()"]
+        O["resolveType()<br/>(builtin lookup)"]
+        P["EvaluationContext<br/>{schemas: SchemaState[]}"]
+    end
+
+    subgraph Stage4["Stage 4: Generation"]
+        Q["Generator.generate()"]
+        R["generateSchema()"]
+        S["JSON Schema<br/>Draft 2020-12"]
+    end
+
+    subgraph Output
+        T[".json Output File"]
+    end
+
+    %% Main flow
+    A --> B
+    B --> C
+    C --> D
+    D --> E
+    E --> F
+    F --> G
+    G --> H
+
+    %% Evaluation flow
+    H --> I
+    I --> J
+    J --> K
+    K --> L
+    K --> N
+    L --> M
+    M --> O
+    N --> O
+    O --> P
+
+    %% Generation flow
+    P --> Q
+    Q --> R
+    R --> S
+    S --> T
+
+    %% Styling
+    classDef inputOutput fill:#e1f5fe,stroke:#01579b
+    classDef lexing fill:#fff3e0,stroke:#e65100
+    classDef parsing fill:#f3e5f5,stroke:#7b1fa2
+    classDef evaluation fill:#e8f5e9,stroke:#2e7d32
+    classDef generation fill:#fce4ec,stroke:#c2185b
+
+    class A,T inputOutput
+    class B,C,D lexing
+    class E,F,G,H parsing
+    class I,J,K,L,M,N,O,P evaluation
+    class Q,R,S generation
