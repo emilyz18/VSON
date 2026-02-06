@@ -4,29 +4,7 @@
   "properties": {
     "name": {
       "type": "string"
-    },
-    "age": {
-      "type": "integer"
-    },
-    "notRequired": {
-      "type": "boolean"
-    },
-    "friends": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      }
-    },
-    "recentPurchases": {
-      "type": "array",
-      "items": {
-        "type": "number"
-      }
     }
   },
-  "required": [
-    "name",
-    "age",
-    "friends"
-  ]
+  "required": ["name"]
 }

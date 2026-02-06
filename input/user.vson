@@ -1,10 +1,4 @@
 schema User {
   name: string;
-  age: integer;
-  shouldBeGone: boolean;
-  notRequired: boolean @optional;
+  friend: subSchema @optional;
 }
-
-add(User, "friends", string[]);
-remove(User, "shouldBeGone");
-addOptional(User, "recentPurchases", float[]);
