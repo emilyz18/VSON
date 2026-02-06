@@ -137,7 +137,11 @@ export abstract class BaseASTVisitor<T = void> implements ASTVisitor<T> {
       return this.visitSchemaDeclaration(statement);
     } else if (statement.type === 'TopLevelIfStatement') {
       return this.visitTopLevelIfStatement(statement);
-    } else if (statement.type === 'MutateAdd' || statement.type === 'MutateAddOptional' || statement.type === 'MutateRemove') {
+    } else if (
+      statement.type === 'MutateAdd' ||
+      statement.type === 'MutateAddOptional' ||
+      statement.type === 'MutateRemove'
+    ) {
       return this.visitMutateStatement(statement);
     }
     return undefined as T;

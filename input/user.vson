@@ -1,7 +1,10 @@
 schema User {
   name: string;
   age: integer;
-  isHuman: boolean @optional;
+  shouldBeGone: boolean;
+  notRequired: boolean @optional;
 }
 
-add(User, "requireMe", float);
+add(User, "friends", string[]);
+remove(User, "shouldBeGone");
+addOptional(User, "recentPurchases", float[]);
