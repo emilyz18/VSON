@@ -142,4 +142,54 @@ describe('Lexer', () => {
       {type: 'RBRACE', value: '}'},
     ]);
   });
+
+  test('lexes top-level if statements', () => {
+    const source = `
+      schema User {
+        name: string;
+        age: integer;
+      }
+      
+      if ( !has(User, "name") ) {
+        add(User, "name", string);
+      }
+    `;
+
+    const tokens = tokenize(source);
+    expect(tokens).toEqual([
+      {type: 'SCHEMA', value: 'schema'},
+      {type: 'IDENTIFIER', value: 'User'},
+      {type: 'LBRACE', value: '{'},
+      {type: 'FIELD', value: 'name'},
+      {type: 'COLON', value: ':'},
+      {type: 'STRING', value: 'string'},
+      {type: 'SEMICOLON', value: ';'},
+      {type: 'FIELD', value: 'age'},
+      {type: 'COLON', value: ':'},
+      {type: 'INTEGER', value: 'integer'},
+      {type: 'SEMICOLON', value: ';'},
+      {type: 'RBRACE', value: '}'},
+      {type: 'IF', value: 'if'},
+      {type: 'LPAREN', value: '('},
+      {type: 'NOT', value: '!'},
+      {type: 'HAS', value: 'has'},
+      {type: 'LPAREN', value: '('},
+      {type: 'IDENTIFIER', value: 'User'},
+      {type: 'COMMA', value: ','},
+      {type: 'DQ_STRING_ARGUMENT', value: '"name"'},
+      {type: 'RPAREN', value: ')'},
+      {type: 'RPAREN', value: ')'},
+      {type: 'LBRACE', value: '{'},
+      {type: 'ADD', value: 'add'},
+      {type: 'LPAREN', value: '('},
+      {type: 'IDENTIFIER', value: 'User'},
+      {type: 'COMMA', value: ','},
+      {type: 'DQ_STRING_ARGUMENT', value: '"name"'},
+      {type: 'COMMA', value: ','},
+      {type: 'STRING', value: 'string'},
+      {type: 'RPAREN', value: ')'},
+      {type: 'SEMICOLON', value: ';'},
+      {type: 'RBRACE', value: '}'},
+    ]);
+  })
 });
