@@ -1,7 +1,4 @@
 schema User {
   name: string;
-  age: integer;
-  isHuman: boolean @optional;
+  tags: float[];
 }
-
-add(User, "requireMe", float);

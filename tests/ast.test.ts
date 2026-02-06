@@ -26,13 +26,13 @@ describe('AST Generation', () => {
             {
               type: 'FieldDeclaration',
               name: 'name',
-              fieldType: { type: 'TypeExpression', typeName: 'string' },
+              fieldType: { type: 'TypeExpression', typeName: 'string', isArray: false },
               optional: false,
             },
             {
               type: 'FieldDeclaration',
               name: 'age',
-              fieldType: { type: 'TypeExpression', typeName: 'integer' },
+              fieldType: { type: 'TypeExpression', typeName: 'integer', isArray: false },
               optional: false,
             },
           ],
@@ -62,13 +62,13 @@ describe('AST Generation', () => {
             {
               type: 'FieldDeclaration',
               name: 'name',
-              fieldType: { type: 'TypeExpression', typeName: 'string' },
+              fieldType: { type: 'TypeExpression', typeName: 'string', isArray: false },
               optional: false,
             },
             {
               type: 'FieldDeclaration',
               name: 'age',
-              fieldType: { type: 'TypeExpression', typeName: 'integer' },
+              fieldType: { type: 'TypeExpression', typeName: 'integer', isArray: false },
               optional: false,
             },
           ],
@@ -77,13 +77,13 @@ describe('AST Generation', () => {
           type: 'MutateAdd',
           schemaName: 'User',
           fieldName: 'name',
-          fieldType: { type: 'TypeExpression', typeName: 'string' },
+          fieldType: { type: 'TypeExpression', typeName: 'string', isArray: false },
         },
         {
           type: 'MutateAddOptional',
           schemaName: 'User',
           fieldName: 'age',
-          fieldType: { type: 'TypeExpression', typeName: 'integer' },
+          fieldType: { type: 'TypeExpression', typeName: 'integer', isArray: false },
         },
         {
           type: 'MutateRemove',

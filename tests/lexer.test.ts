@@ -142,4 +142,62 @@ describe('Lexer', () => {
       {type: 'RBRACE', value: '}'},
     ]);
   });
+
+  test('lexes integer array type', () => {
+    const source = `
+    schema User {
+      tags : integer[];
+    }
+    `;
+
+    const tokens = tokenize(source);
+    expect(tokens).toEqual([
+      {type: 'SCHEMA', value: 'schema'},
+      {type: 'IDENTIFIER', value: 'User'},
+      {type: 'LBRACE', value: '{'},
+      {type: 'FIELD', value: 'tags'},
+      {type: 'COLON', value: ':'},
+      {type: 'INTEGER', value: 'integer'},
+      {type: 'LBRACKET', value: '['},
+      {type: 'RBRACKET', value: ']'},
+      {type: 'SEMICOLON', value: ';'},
+      {type: 'RBRACE', value: '}'},
+    ]);
+  });
+
+  test('lexes 3 different array types in succession', () => {
+    const source = `
+    schema User {
+      floatTag: float[];
+      stringTag: string[];
+      boolTag: boolean[];
+    }
+    `;
+
+    const tokens = tokenize(source);
+    expect(tokens).toEqual([
+      {type: 'SCHEMA', value: 'schema'},
+      {type: 'IDENTIFIER', value: 'User'},
+      {type: 'LBRACE', value: '{'},
+      {type: 'FIELD', value: 'floatTag'},
+      {type: 'COLON', value: ':'},
+      {type: 'FLOAT', value: 'float'},
+      {type: 'LBRACKET', value: '['},
+      {type: 'RBRACKET', value: ']'},
+      {type: 'SEMICOLON', value: ';'},
+      {type: 'FIELD', value: 'stringTag'},
+      {type: 'COLON', value: ':'},
+      {type: 'STRING', value: 'string'},
+      {type: 'LBRACKET', value: '['},
+      {type: 'RBRACKET', value: ']'},
+      {type: 'SEMICOLON', value: ';'},
+      {type: 'FIELD', value: 'boolTag'},
+      {type: 'COLON', value: ':'},
+      {type: 'BOOLEAN', value: 'boolean'},
+      {type: 'LBRACKET', value: '['},
+      {type: 'RBRACKET', value: ']'},
+      {type: 'SEMICOLON', value: ';'},
+      {type: 'RBRACE', value: '}'},
+    ]);
+  });
 });

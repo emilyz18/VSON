@@ -118,6 +118,13 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
       return undefined;
     }
 
-    return getBuiltinType(typeName);
+    // Support any array from current base types
+    const baseType = getBuiltinType(typeName);
+    if (typeExpr.isArray) {
+      // currnetly JavaScript object literal -> later JSON.stringify() to JSON Schema
+      return {type: 'array', items: baseType};
+    }
+
+    return baseType;
   }
 }
