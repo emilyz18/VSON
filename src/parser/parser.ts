@@ -7,7 +7,7 @@ import {
   ProgramContext,
   FielddefContext,
   TypeContext,
-  MutatestatementContext,
+  StatementContext,
 } from './VSONParser.js';
 import type {
   Program,
@@ -122,11 +122,13 @@ function buildAST(programContext: ProgramContext): Program {
   );
 
   const mutateStatements: MutateStatement[] = programContext
-    .mutatestatement()
-    .map((stmt: MutatestatementContext) => {
-      const addCtx = stmt.mutateAdd();
-      const addOptionalCtx = stmt.mutateAddOptional();
-      const removeCtx = stmt.mutateRemove();
+    .statement()
+    .filter((stmt: StatementContext) => stmt.mutatestatement() !== undefined)
+    .map((stmt: StatementContext) => {
+      const mutateCtx = stmt.mutatestatement();
+      const addCtx = mutateCtx?.mutateAdd();
+      const addOptionalCtx = mutateCtx?.mutateAddOptional();
+      const removeCtx = mutateCtx?.mutateRemove();
 
       if (addCtx) {
         const {schemaName, fieldName} = extractMutateFields(addCtx, 'MutateAdd');
