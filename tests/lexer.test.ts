@@ -193,6 +193,63 @@ describe('Lexer', () => {
     ]);
   });
 
+    test('lexes nested if statements with add', () => {
+    const source = `
+      schema User {
+        name: integer;
+      }
+
+      if (has(User, "name")) {
+        if (!has(User, "missingField")) {
+          add(User, "missingField", integer);
+        }
+      }
+    `;
+    const tokens = tokenize(source);
+    expect(tokens).toEqual([
+      {type: 'SCHEMA', value: 'schema'},
+      {type: 'IDENTIFIER', value: 'User'},
+      {type: 'LBRACE', value: '{'},
+      {type: 'FIELD', value: 'name'},
+      {type: 'COLON', value: ':'},
+      {type: 'INTEGER', value: 'integer'},
+      {type: 'SEMICOLON', value: ';'},
+      {type: 'RBRACE', value: '}'},
+      {type: 'IF', value: 'if'},
+      {type: 'LPAREN', value: '('},
+      {type: 'HAS', value: 'has'},
+      {type: 'LPAREN', value: '('},
+      {type: 'IDENTIFIER', value: 'User'},
+      {type: 'COMMA', value: ','},
+      {type: 'DQ_STRING_ARGUMENT', value: '"name"'},
+      {type: 'RPAREN', value: ')'},
+      {type: 'RPAREN', value: ')'},
+      {type: 'LBRACE', value: '{'},
+      {type: 'IF', value: 'if'},
+      {type: 'LPAREN', value: '('},
+      {type: 'NOT', value: '!'},
+      {type: 'HAS', value: 'has'},
+      {type: 'LPAREN', value: '('},
+      {type: 'IDENTIFIER', value: 'User'},
+      {type: 'COMMA', value: ','},
+      {type: 'DQ_STRING_ARGUMENT', value: '"missingField"'},
+      {type: 'RPAREN', value: ')'},
+      {type: 'RPAREN', value: ')'},
+      {type: 'LBRACE', value: '{'},
+      {type: 'ADD', value: 'add'},
+      {type: 'LPAREN', value: '('},
+      {type: 'IDENTIFIER', value: 'User'},
+      {type: 'COMMA', value: ','},
+      {type: 'DQ_STRING_ARGUMENT', value: '"missingField"'},
+      {type: 'COMMA', value: ','},
+      {type: 'INTEGER', value: 'integer'},
+      {type: 'RPAREN', value: ')'},
+      {type: 'SEMICOLON', value: ';'},
+      {type: 'RBRACE', value: '}'},
+      {type: 'RBRACE', value: '}'},
+    ]);
+  });
+  
   test('lexes integer array type', () => {
     const source = `
     schema User {

@@ -8,7 +8,9 @@ if (has(User, "name")) {
   add(User, "requiredField", string);
 
   if (!has(User, "missingField")) {
-    add(User, "missingField", integer);
+    if (has(User, "age")) {
+        add(User, "missingField", integer);
+    }
   }
   addOptional(User, "optionalField", string);
   remove(User, "toBeRemoved");

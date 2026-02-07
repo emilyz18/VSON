@@ -60,7 +60,7 @@ describe('AST Generation', () => {
     });
   });
 
-    it('parses a schema with mutate statements', () => {
+  it('parses a schema with mutate statements', () => {
     const input = `
       schema User {
         name: integer;
@@ -263,6 +263,67 @@ describe('AST Generation', () => {
               type: 'MutateRemove',
               schemaName: 'User',
               fieldName: 'toBeRemoved',
+            },
+          ],
+        },
+      ],
+    });
+  });
+
+  test('parses AST for nested if statements with add', () => {
+    const source = `
+      schema User {
+        name: integer;
+      }
+
+      if (has(User, "name")) {
+        if (!has(User, "missingField")) {
+          add(User, "missingField", integer);
+        }
+      }
+    `;
+    const ast = parse(source);
+    expect(ast).toEqual({
+      type: 'Program',
+      statements: [
+        {
+          type: 'SchemaDeclaration',
+          name: 'User',
+          fields: [
+            {
+              type: 'FieldDeclaration',
+              name: 'name',
+              fieldType: {type: 'TypeExpression', typeName: 'integer', isArray: false},
+              optional: false,
+            },
+          ],
+        },
+        {
+          type: 'TopLevelIfStatement',
+          condition: {
+            type: 'HasCallExpression',
+            schemaName: 'User',
+            fieldName: 'name',
+          },
+          trueStatements: [
+            {
+              type: 'TopLevelIfStatement',
+              condition: {
+                type: 'NotExpression',
+                argument: {
+                  type: 'HasCallExpression',
+                  schemaName: 'User',
+                  fieldName: 'missingField',
+                },
+              },
+              trueStatements: [
+                {
+                  type: 'MutateAdd',
+                  schemaName: 'User',
+                  fieldName: 'missingField',
+                  fieldType: {type: 'TypeExpression', typeName: 'integer', isArray: false},
+                },
+              ],
             },
           ],
         },
