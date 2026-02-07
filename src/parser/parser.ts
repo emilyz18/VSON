@@ -233,9 +233,7 @@ function buildAST(programContext: ProgramContext): Program {
       ...statements,
     ],
   };
-
-  // console.log('AST:', JSON.stringify(astTree, null, 2)); // TODO ezhang
-
+  
   return astTree;
 }
 
