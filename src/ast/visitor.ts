@@ -134,10 +134,6 @@ export abstract class BaseASTVisitor<T = void> implements ASTVisitor<T> {
 
   // Helper to dispatch to the correct visit method based on node type
   protected visitStatement(statement: Statement): T {
-    // TODO: 
-    // the current implementaion allows for schema declaration inside the body of if statements, 
-    // which we disallow in the grammar. This is not a problem right now since we only read the 0th schema declaration,
-    // but we should add a check to disallow this in the future, and any error handling as appropriate.
     if (statement.type === 'SchemaDeclaration') {
       return this.visitSchemaDeclaration(statement);
     } else if (statement.type === 'TopLevelIfStatement') {
