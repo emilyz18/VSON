@@ -193,6 +193,82 @@ describe('AST Generation', () => {
       ],
     });
   });
+
+  it('parses a schema with a top-level if and NotExpression on has()', () => {
+    const input = `
+      schema User {
+        name: integer;
+        age: integer;
+        toBeRemoved: boolean;
+      }
+
+      if (!has(User, "name")) {
+        add(User, "requiredField", string);
+        addOptional(User, "optionalField", string);
+        remove(User, "toBeRemoved");
+      }
+    `;
+    const ast = parse(input);
+    expect(ast).toEqual({
+      type: 'Program',
+      statements: [
+        {
+          type: 'SchemaDeclaration',
+          name: 'User',
+          fields: [
+            {
+              type: 'FieldDeclaration',
+              name: 'name',
+              fieldType: { type: 'TypeExpression', typeName: 'integer', isArray: false },
+              optional: false,
+            },
+            {
+              type: 'FieldDeclaration',
+              name: 'age',
+              fieldType: { type: 'TypeExpression', typeName: 'integer', isArray: false },
+              optional: false,
+            },
+            {
+              type: 'FieldDeclaration',
+              name: 'toBeRemoved',
+              fieldType: { type: 'TypeExpression', typeName: 'boolean', isArray: false },
+              optional: false,
+            },
+          ],
+        },
+        {
+          type: 'TopLevelIfStatement',
+          condition: {
+            type: 'NotExpression',
+            argument: {
+              type: 'HasCallExpression',
+              schemaName: 'User',
+              fieldName: 'name',
+            },
+          },
+          trueStatements: [
+            {
+              type: 'MutateAdd',
+              schemaName: 'User',
+              fieldName: 'requiredField',
+              fieldType: { type: 'TypeExpression', typeName: 'string', isArray: false },
+            },
+            {
+              type: 'MutateAddOptional',
+              schemaName: 'User',
+              fieldName: 'optionalField',
+              fieldType: { type: 'TypeExpression', typeName: 'string', isArray: false },
+            },
+            {
+              type: 'MutateRemove',
+              schemaName: 'User',
+              fieldName: 'toBeRemoved',
+            },
+          ],
+        },
+      ],
+    });
+  });
 });
 
 describe('AST array types and type shapes', () => {
