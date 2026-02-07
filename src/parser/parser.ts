@@ -8,15 +8,19 @@ import {
   FielddefContext,
   TypeContext,
   MutatestatementContext,
+  ToplevelifstatementContext,
+  HasConditionContext,
 } from './VSONParser.js';
 import type {
   Program,
   FieldDeclaration,
   MutateStatement,
-  MutateAdd,
-  MutateAddOptional,
-  MutateRemove,
+  Statement,
   TypeExpression,
+  TopLevelIfStatement,
+  ConditionExpression,
+  FunctionCallExpression,
+  NotExpression,
 } from '../ast/ast.js';
 
 export interface CSTNode {
@@ -64,16 +68,22 @@ function parseType(typeContext: TypeContext): TypeExpression {
   return {
     type: 'TypeExpression',
     typeName,
+    isArray: typeContext.LBRACKET() !== undefined,
   };
 }
 
-function extractMutateFields(ctx: {
-  IDENTIFIER(): TerminalNode | undefined;
-  string_argument(): {
-    SQ_STRING_ARGUMENT(): TerminalNode | undefined;
-    DQ_STRING_ARGUMENT(): TerminalNode | undefined;
-  } | undefined;
-}, label: string): {schemaName: string; fieldName: string} {
+function extractMutateFields(
+  ctx: {
+    IDENTIFIER(): TerminalNode | undefined;
+    string_argument():
+      | {
+          SQ_STRING_ARGUMENT(): TerminalNode | undefined;
+          DQ_STRING_ARGUMENT(): TerminalNode | undefined;
+        }
+      | undefined;
+  },
+  label: string,
+): {schemaName: string; fieldName: string} {
   const schemaName = ctx.IDENTIFIER()?.text;
   const sa = ctx.string_argument();
   const fieldNameRaw =
@@ -83,6 +93,99 @@ function extractMutateFields(ctx: {
   if (!fieldNameRaw) throw new Error(`${label} is missing field name`);
 
   return {schemaName, fieldName: fieldNameRaw.slice(1, -1)};
+}
+
+function parseFieldDef(fieldDef: FielddefContext): FieldDeclaration {
+  const fieldName = fieldDef.FIELD()?.text ?? '';
+  const typeContext = fieldDef.type();
+
+  if (
+    !typeContext.STRING() &&
+    !typeContext.INTEGER() &&
+    !typeContext.FLOAT() &&
+    !typeContext.BOOLEAN()
+  ) {
+    throw new Error(`Unknown type for field '${fieldName}'`);
+  }
+
+  return {
+    type: 'FieldDeclaration',
+    name: fieldName,
+    fieldType: parseType(typeContext),
+    optional: fieldDef.OPTIONAL() ? true : false,
+  };
+}
+
+// To add a new mutate variant, add an entry here and a matching AST type.
+// Previous parseMutateStatement is hard to maintain. -ping Kyaw if anything break
+const mutateHandlers: {
+  label: string;
+  getCtx: (s: MutatestatementContext) => any;
+  hasType: boolean;
+}[] = [
+  {label: 'MutateAdd', getCtx: s => s.mutateAdd(), hasType: true},
+  {
+    label: 'MutateAddOptional',
+    getCtx: s => s.mutateAddOptional(),
+    hasType: true,
+  },
+  {label: 'MutateRemove', getCtx: s => s.mutateRemove(), hasType: false},
+];
+
+function parseMutateStatement(stmt: MutatestatementContext): MutateStatement {
+  for (const {label, getCtx, hasType} of mutateHandlers) {
+    const ctx = getCtx(stmt);
+    if (!ctx) continue;
+
+    const {schemaName, fieldName} = extractMutateFields(ctx, label);
+
+    if (hasType) {
+      const typeCtx = ctx.type();
+      if (!typeCtx) throw new Error(`${label} is missing field type`);
+      return {
+        type: label,
+        schemaName,
+        fieldName,
+        fieldType: parseType(typeCtx),
+      } as MutateStatement;
+    }
+
+    return {type: label, schemaName, fieldName} as MutateStatement;
+  }
+
+  throw new Error('Unknown mutate statement type');
+}
+
+function parseHasConditionToExpression(
+  hasCond: HasConditionContext,
+): ConditionExpression {
+  const schemaName = hasCond.IDENTIFIER()?.text ?? '';
+  const sa = hasCond.string_argument();
+  const fieldNameRaw =
+    (sa?.SQ_STRING_ARGUMENT() ?? sa?.DQ_STRING_ARGUMENT())?.symbol?.text ?? '';
+  const fieldName = fieldNameRaw.slice(1, -1);
+  const hasCall: FunctionCallExpression = {
+    type: 'FunctionCallExpression',
+    functionName: 'has',
+    args: [schemaName, fieldName],
+  };
+  if (hasCond.NOT()) {
+    return {type: 'NotExpression', argument: hasCall} as NotExpression;
+  }
+  return hasCall;
+}
+
+function parseTopLevelIfStatement(ifCtx: ToplevelifstatementContext): TopLevelIfStatement {
+  const hasCond = ifCtx.hasCondition();
+  const condition = parseHasConditionToExpression(hasCond);
+  const trueStatements: Statement[] = ifCtx
+    .mutatestatement()
+    .map((m: MutatestatementContext) => parseMutateStatement(m));
+  return {
+    type: 'TopLevelIfStatement',
+    condition,
+    trueStatements,
+  };
 }
 
 function buildAST(programContext: ProgramContext): Program {
@@ -96,76 +199,19 @@ function buildAST(programContext: ProgramContext): Program {
   }
 
   const schemaName = schemadeclContext.IDENTIFIER()?.text ?? '';
-  const fieldDefs = schemadeclContext.fielddef() ?? [];
-
-  const fields: FieldDeclaration[] = fieldDefs.map(
-    (fieldDef: FielddefContext) => {
-      const fieldName = fieldDef.FIELD()?.text ?? '';
-      const typeContext = fieldDef.type();
-
-      if (
-        !typeContext.STRING() &&
-        !typeContext.INTEGER() &&
-        !typeContext.FLOAT() &&
-        !typeContext.BOOLEAN()
-      ) {
-        throw new Error(`Unknown type for field '${fieldName}'`);
+  const fields = (schemadeclContext.fielddef() ?? []).map(parseFieldDef);
+  const statements: Statement[] = [];
+  for (const stmt of programContext.statement()) {
+    const mutCtx = stmt.mutatestatement();
+    if (mutCtx) {
+      statements.push(parseMutateStatement(mutCtx));
+    } else {
+      const ifCtx = stmt.toplevelifstatement();
+      if (ifCtx) {
+        statements.push(parseTopLevelIfStatement(ifCtx));
       }
-      
-      return {
-        type: 'FieldDeclaration',
-        name: fieldName,
-        fieldType: parseType(typeContext),
-        optional: fieldDef.OPTIONAL() ? true : false,
-      };
-    },
-  );
-
-  const mutateStatements: MutateStatement[] = programContext
-    .mutatestatement()
-    .map((stmt: MutatestatementContext) => {
-      const addCtx = stmt.mutateAdd();
-      const addOptionalCtx = stmt.mutateAddOptional();
-      const removeCtx = stmt.mutateRemove();
-
-      if (addCtx) {
-        const {schemaName, fieldName} = extractMutateFields(addCtx, 'MutateAdd');
-        const typeCtx = addCtx.type();
-        if (!typeCtx) throw new Error('MutateAdd is missing field type');
-
-        return {
-          type: 'MutateAdd',
-          schemaName,
-          fieldName,
-          fieldType: parseType(typeCtx),
-        } as MutateAdd;
-      }
-
-      if (addOptionalCtx) {
-        const {schemaName, fieldName} = extractMutateFields(addOptionalCtx, 'MutateAddOptional');
-        const typeCtx = addOptionalCtx.type();
-        if (!typeCtx) throw new Error('MutateAddOptional is missing field type');
-
-        return {
-          type: 'MutateAddOptional',
-          schemaName,
-          fieldName,
-          fieldType: parseType(typeCtx),
-        } as MutateAddOptional;
-      }
-
-      if (removeCtx) {
-        const {schemaName, fieldName} = extractMutateFields(removeCtx, 'MutateRemove');
-
-        return {
-          type: 'MutateRemove',
-          schemaName,
-          fieldName,
-        } as MutateRemove;
-      }
-
-      throw new Error('Unknown mutate statement type');
-    });
+    }
+  }
 
   return {
     type: 'Program',
@@ -175,12 +221,15 @@ function buildAST(programContext: ProgramContext): Program {
         name: schemaName,
         fields,
       },
-      ...mutateStatements,
+      ...statements,
     ],
   };
 }
 
-function createParser(source: string): {parser: VSONParser; tree: ProgramContext} {
+function createParser(source: string): {
+  parser: VSONParser;
+  tree: ProgramContext;
+} {
   const inputStream = CharStreams.fromString(source);
   const lexer = new VSONLexer(inputStream);
   const tokenStream = new CommonTokenStream(lexer);

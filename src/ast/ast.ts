@@ -10,7 +10,10 @@ export interface Program extends ASTNode {
 }
 
 // Statement types
-export type Statement = SchemaDeclaration | MutateStatement | TopLevelIfStatement;
+export type Statement =
+  | SchemaDeclaration
+  | MutateStatement
+  | TopLevelIfStatement;
 export type MutateStatement = MutateAdd | MutateAddOptional | MutateRemove;
 
 // Schema declaration: schema User { ... }
@@ -53,6 +56,7 @@ export interface FieldDeclaration extends ASTNode {
 export interface TypeExpression extends ASTNode {
   type: 'TypeExpression';
   typeName: string;
+  isArray: boolean;
 }
 
 // Top-level if statement (no else for now)
@@ -62,7 +66,12 @@ export interface TopLevelIfStatement extends ASTNode {
   trueStatements: Statement[];
 }
 
-export type ConditionExpression = LogicalExpression | NotExpression | FunctionCallExpression | LiteralExpression | ComparisonExpression;
+export type ConditionExpression =
+  | LogicalExpression
+  | NotExpression
+  | FunctionCallExpression
+  | LiteralExpression
+  | ComparisonExpression;
 
 export interface LogicalExpression extends ASTNode {
   type: 'LogicalExpression';
@@ -102,7 +111,11 @@ export function isSchemaDeclaration(node: ASTNode): node is SchemaDeclaration {
 }
 
 export function isMutateStatement(node: ASTNode): node is MutateStatement {
-  return node.type === 'MutateAdd' || node.type === 'MutateAddOptional' || node.type === 'MutateRemove';
+  return (
+    node.type === 'MutateAdd' ||
+    node.type === 'MutateAddOptional' ||
+    node.type === 'MutateRemove'
+  );
 }
 
 export function isMutateAdd(node: ASTNode): node is MutateAdd {
@@ -121,7 +134,9 @@ export function isFieldDeclaration(node: ASTNode): node is FieldDeclaration {
   return node.type === 'FieldDeclaration';
 }
 
-export function isTopLevelIfStatement(node: ASTNode): node is TopLevelIfStatement {
+export function isTopLevelIfStatement(
+  node: ASTNode,
+): node is TopLevelIfStatement {
   return node.type === 'TopLevelIfStatement';
 }
 
@@ -133,7 +148,9 @@ export function isNotExpression(node: ASTNode): node is NotExpression {
   return node.type === 'NotExpression';
 }
 
-export function isFunctionCallExpression(node: ASTNode): node is FunctionCallExpression {
+export function isFunctionCallExpression(
+  node: ASTNode,
+): node is FunctionCallExpression {
   return node.type === 'FunctionCallExpression';
 }
 
@@ -141,6 +158,8 @@ export function isLiteralExpression(node: ASTNode): node is LiteralExpression {
   return node.type === 'LiteralExpression';
 }
 
-export function isComparisonExpression(node: ASTNode): node is ComparisonExpression {
+export function isComparisonExpression(
+  node: ASTNode,
+): node is ComparisonExpression {
   return node.type === 'ComparisonExpression';
 }

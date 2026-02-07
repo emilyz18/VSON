@@ -9,6 +9,8 @@ SEMICOLON: ';';
 COMMA: ',';
 DOUBLE_QUOTE: '"';
 SINGLE_QUOTE: '\'';
+LBRACKET: '[';
+RBRACKET: ']';
 
 STRING: 'string';
 INTEGER: 'integer';
@@ -21,6 +23,11 @@ OPTIONAL: '@optional';
 ADD_OPTIONAL: 'addOptional';
 ADD: 'add';
 REMOVE: 'remove';
+
+IF: 'if';
+HAS: 'has';
+
+NOT: '!';
 
 IDENTIFIER: [A-Z][a-zA-Z]*;
 FIELD: [a-z][a-zA-Z]*;

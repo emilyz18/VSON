@@ -142,4 +142,152 @@ describe('Lexer', () => {
       {type: 'RBRACE', value: '}'},
     ]);
   });
+
+  test('lexes top-level if statements', () => {
+    const source = `
+      schema User {
+        name: string;
+        age: integer;
+      }
+      
+      if ( !has(User, "name") ) {
+        add(User, "name", string);
+      }
+    `;
+
+    const tokens = tokenize(source);
+    expect(tokens).toEqual([
+      {type: 'SCHEMA', value: 'schema'},
+      {type: 'IDENTIFIER', value: 'User'},
+      {type: 'LBRACE', value: '{'},
+      {type: 'FIELD', value: 'name'},
+      {type: 'COLON', value: ':'},
+      {type: 'STRING', value: 'string'},
+      {type: 'SEMICOLON', value: ';'},
+      {type: 'FIELD', value: 'age'},
+      {type: 'COLON', value: ':'},
+      {type: 'INTEGER', value: 'integer'},
+      {type: 'SEMICOLON', value: ';'},
+      {type: 'RBRACE', value: '}'},
+      {type: 'IF', value: 'if'},
+      {type: 'LPAREN', value: '('},
+      {type: 'NOT', value: '!'},
+      {type: 'HAS', value: 'has'},
+      {type: 'LPAREN', value: '('},
+      {type: 'IDENTIFIER', value: 'User'},
+      {type: 'COMMA', value: ','},
+      {type: 'DQ_STRING_ARGUMENT', value: '"name"'},
+      {type: 'RPAREN', value: ')'},
+      {type: 'RPAREN', value: ')'},
+      {type: 'LBRACE', value: '{'},
+      {type: 'ADD', value: 'add'},
+      {type: 'LPAREN', value: '('},
+      {type: 'IDENTIFIER', value: 'User'},
+      {type: 'COMMA', value: ','},
+      {type: 'DQ_STRING_ARGUMENT', value: '"name"'},
+      {type: 'COMMA', value: ','},
+      {type: 'STRING', value: 'string'},
+      {type: 'RPAREN', value: ')'},
+      {type: 'SEMICOLON', value: ';'},
+      {type: 'RBRACE', value: '}'},
+    ]);
+  });
+
+  test('lexes integer array type', () => {
+    const source = `
+    schema User {
+      tags : integer[];
+    }
+    `;
+
+    const tokens = tokenize(source);
+    expect(tokens).toEqual([
+      {type: 'SCHEMA', value: 'schema'},
+      {type: 'IDENTIFIER', value: 'User'},
+      {type: 'LBRACE', value: '{'},
+      {type: 'FIELD', value: 'tags'},
+      {type: 'COLON', value: ':'},
+      {type: 'INTEGER', value: 'integer'},
+      {type: 'LBRACKET', value: '['},
+      {type: 'RBRACKET', value: ']'},
+      {type: 'SEMICOLON', value: ';'},
+      {type: 'RBRACE', value: '}'},
+    ]);
+  });
+
+  test('lexes 3 different array types in succession', () => {
+    const source = `
+    schema User {
+      floatTag: float[];
+      stringTag: string[];
+      boolTag: boolean[];
+    }
+    `;
+
+    const tokens = tokenize(source);
+    expect(tokens).toEqual([
+      {type: 'SCHEMA', value: 'schema'},
+      {type: 'IDENTIFIER', value: 'User'},
+      {type: 'LBRACE', value: '{'},
+      {type: 'FIELD', value: 'floatTag'},
+      {type: 'COLON', value: ':'},
+      {type: 'FLOAT', value: 'float'},
+      {type: 'LBRACKET', value: '['},
+      {type: 'RBRACKET', value: ']'},
+      {type: 'SEMICOLON', value: ';'},
+      {type: 'FIELD', value: 'stringTag'},
+      {type: 'COLON', value: ':'},
+      {type: 'STRING', value: 'string'},
+      {type: 'LBRACKET', value: '['},
+      {type: 'RBRACKET', value: ']'},
+      {type: 'SEMICOLON', value: ';'},
+      {type: 'FIELD', value: 'boolTag'},
+      {type: 'COLON', value: ':'},
+      {type: 'BOOLEAN', value: 'boolean'},
+      {type: 'LBRACKET', value: '['},
+      {type: 'RBRACKET', value: ']'},
+      {type: 'SEMICOLON', value: ';'},
+      {type: 'RBRACE', value: '}'},
+    ]);
+  });
+
+  test('lexes empty schema', () => {
+    const source = `schema Empty { }`;
+    const tokens = tokenize(source);
+    expect(tokens).toEqual([
+      {type: 'SCHEMA', value: 'schema'},
+      {type: 'IDENTIFIER', value: 'Empty'},
+      {type: 'LBRACE', value: '{'},
+      {type: 'RBRACE', value: '}'},
+    ]);
+  });
+
+  test('lexes all primitive type keywords', () => {
+    const source = `
+      schema Primitives {
+        a: string;
+        b: integer;
+        c: float;
+        d: boolean;
+      }
+    `;
+    const tokens = tokenize(source);
+    const types = tokens.filter(t => ['STRING', 'INTEGER', 'FLOAT', 'BOOLEAN'].includes(t.type));
+    expect(types.map(t => t.type)).toEqual(['STRING', 'INTEGER', 'FLOAT', 'BOOLEAN']);
+    expect(types.map(t => t.value)).toEqual(['string', 'integer', 'float', 'boolean']);
+  });
+
+  test('lexes minimal remove statement', () => {
+    const source = `remove(User, "field");`;
+    const tokens = tokenize(source);
+    expect(tokens).toEqual([
+      {type: 'REMOVE', value: 'remove'},
+      {type: 'LPAREN', value: '('},
+      {type: 'IDENTIFIER', value: 'User'},
+      {type: 'COMMA', value: ','},
+      {type: 'DQ_STRING_ARGUMENT', value: '"field"'},
+      {type: 'RPAREN', value: ')'},
+      {type: 'SEMICOLON', value: ';'},
+    ]);
+  });
 });

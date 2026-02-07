@@ -24,9 +24,9 @@ flowchart TB
         J["EvaluationVisitor"]
         K["visitProgram()"]
         L["visitSchemaDeclaration()"]
-        M["visitFieldDeclaration()"]
+        M["visitFieldDeclaration()<br/>(optional, array)"]
         N["visitMutateStatement()"]
-        O["resolveType()<br/>(builtin lookup)"]
+        O["resolveType()<br/>(builtin + array)"]
         P["EvaluationContext<br/>{schemas: SchemaState[]}"]
     end
 
