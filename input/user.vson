@@ -1,4 +1,11 @@
 schema User {
-  name: string;
-  friend: subSchema @optional;
+  name: integer;
+  age: integer;
+  toBeRemoved: boolean;
+}
+
+if (has(User, "name")) {
+  add(User, "requiredField", string);
+  addOptional(User, "optionalField", string);
+  remove(User, "toBeRemoved");
 }

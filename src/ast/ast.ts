@@ -85,11 +85,13 @@ export interface NotExpression extends ASTNode {
   argument: ConditionExpression;
 }
 
-export interface FunctionCallExpression extends ASTNode {
-  type: 'FunctionCallExpression';
-  // TODO: could define nodes for supported functions, similar to mutableAdd, mutableRemove, etc. This would get rid of the need for args
-  functionName: string;
-  args: (string | number | boolean)[];
+// extendable function call expression for conditions, currently only has() but can add more later
+export type FunctionCallExpression = HasCallExpression;
+
+export interface HasCallExpression extends ASTNode {
+  type: 'HasCallExpression';
+  schemaName: string;
+  fieldName: string;
 }
 
 export interface LiteralExpression extends ASTNode {
@@ -148,18 +150,10 @@ export function isNotExpression(node: ASTNode): node is NotExpression {
   return node.type === 'NotExpression';
 }
 
-export function isFunctionCallExpression(
-  node: ASTNode,
-): node is FunctionCallExpression {
-  return node.type === 'FunctionCallExpression';
+export function isFunctionCallExpression(node: ASTNode): node is FunctionCallExpression {
+  return node.type === 'HasCallExpression';
 }
 
-export function isLiteralExpression(node: ASTNode): node is LiteralExpression {
-  return node.type === 'LiteralExpression';
-}
-
-export function isComparisonExpression(
-  node: ASTNode,
-): node is ComparisonExpression {
-  return node.type === 'ComparisonExpression';
+export function isHasCallExpression(node: ASTNode): node is HasCallExpression {
+  return node.type === 'HasCallExpression';
 }

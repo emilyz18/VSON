@@ -19,7 +19,7 @@ import type {
   TypeExpression,
   TopLevelIfStatement,
   ConditionExpression,
-  FunctionCallExpression,
+  HasCallExpression,
   NotExpression,
 } from '../ast/ast.js';
 
@@ -164,10 +164,10 @@ function parseHasConditionToExpression(
   const fieldNameRaw =
     (sa?.SQ_STRING_ARGUMENT() ?? sa?.DQ_STRING_ARGUMENT())?.symbol?.text ?? '';
   const fieldName = fieldNameRaw.slice(1, -1);
-  const hasCall: FunctionCallExpression = {
-    type: 'FunctionCallExpression',
-    functionName: 'has',
-    args: [schemaName, fieldName],
+  const hasCall: HasCallExpression = {
+    type: 'HasCallExpression',
+    schemaName,
+    fieldName,
   };
   if (hasCond.NOT()) {
     return {type: 'NotExpression', argument: hasCall} as NotExpression;
@@ -213,7 +213,7 @@ function buildAST(programContext: ProgramContext): Program {
     }
   }
 
-  return {
+  const astTree: Program = {
     type: 'Program',
     statements: [
       {
@@ -224,6 +224,10 @@ function buildAST(programContext: ProgramContext): Program {
       ...statements,
     ],
   };
+
+  console.log('AST:', JSON.stringify(astTree, null, 2)); // TODO: ezhang
+
+  return astTree;
 }
 
 function createParser(source: string): {
