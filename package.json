@@ -21,7 +21,7 @@
     "check": "tsx scripts/check.ts",
     "check:conflicts": "tsx scripts/check-conflicts.ts",
     "ui": "pnpm --dir ui dev",
-    "api": "tsx src/server.ts"
+    "backend": "tsx src/server.ts"
   },
   "repository": {
     "type": "git",
