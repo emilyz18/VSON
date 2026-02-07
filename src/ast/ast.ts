@@ -154,6 +154,14 @@ export function isFunctionCallExpression(node: ASTNode): node is FunctionCallExp
   return node.type === 'HasCallExpression';
 }
 
+export function isLiteralExpression(node: ASTNode): node is LiteralExpression {
+  return node.type === 'LiteralExpression';
+}
+
+export function isComparisonExpression(node: ASTNode): node is ComparisonExpression {
+  return node.type === 'ComparisonExpression';
+}
+
 export function isHasCallExpression(node: ASTNode): node is HasCallExpression {
   return node.type === 'HasCallExpression';
 }
