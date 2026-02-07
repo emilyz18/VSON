@@ -1,4 +1,5 @@
-import {parseToCST} from '../src/parser/parser.js';
+import {parseToCST, parse, type CSTNode} from '../src/parser/parser.js';
+import {isSchemaDeclaration} from '../src/ast/ast.js';
 
 describe('Parser', () => {
   test('parses basic schema with required primitive fields', () => {
@@ -148,78 +149,99 @@ describe('Parser', () => {
           ],
         },
         {
-          type: 'mutatestatement',
+          type: 'statement',
           children: [
             {
-              type: 'mutateAdd',
+              type: 'mutatestatement',
               children: [
-                {type: 'add', value: 'add'},
-                {type: '(', value: '('},
-                {type: 'User', value: 'User'},
-                {type: ',', value: ','},
                 {
-                  type: 'string_argument',
-                  children: [{type: '"name"', value: '"name"'}],
+                  type: 'mutateAdd',
+                  children: [
+                    {type: 'add', value: 'add'},
+                    {type: '(', value: '('},
+                    {type: 'User', value: 'User'},
+                    {type: ',', value: ','},
+                    {
+                      type: 'string_argument',
+                      children: [
+                        {type: '"name"', value: '"name"'},
+                      ],
+                    },
+                    {type: ',', value: ','},
+                    {
+                      type: 'type',
+                      children: [{type: 'string', value: 'string'}],
+                    },
+                    {type: ')', value: ')'},
+                    {type: ';', value: ';'},
+                  ],
                 },
-                {type: ',', value: ','},
-                {
-                  type: 'type',
-                  children: [{type: 'string', value: 'string'}],
-                },
-                {type: ')', value: ')'},
-                {type: ';', value: ';'},
               ],
             },
           ],
         },
         {
-          type: 'mutatestatement',
+          type: 'statement',
           children: [
             {
-              type: 'mutateAddOptional',
+              type: 'mutatestatement',
               children: [
-                {type: 'addOptional', value: 'addOptional'},
-                {type: '(', value: '('},
-                {type: 'User', value: 'User'},
-                {type: ',', value: ','},
                 {
-                  type: 'string_argument',
-                  children: [{type: "'age'", value: "'age'"}],
-                },
-                {type: ',', value: ','},
-                {
-                  type: 'type',
-                  children: [{type: 'integer', value: 'integer'}],
-                },
-                {type: ')', value: ')'},
-                {type: ';', value: ';'},
+                  type: 'mutateAddOptional',
+                  children: [
+                    {type: 'addOptional', value: 'addOptional'},
+                    {type: '(', value: '('},
+                    {type: 'User', value: 'User'},
+                    {type: ',', value: ','},
+                    {
+                      type: 'string_argument',
+                      children: [
+                        {type: "'age'", value: "'age'"},
+                      ],
+                    },
+                    {type: ',', value: ','},
+                    {
+                      type: 'type',
+                      children: [{type: 'integer', value: 'integer'}],
+                    },
+                    {type: ')', value: ')'},
+                    {type: ';', value: ';'},
+                  ],
+                }
               ],
             },
           ],
         },
         {
-          type: 'mutatestatement',
+          type: 'statement',
           children: [
             {
-              type: 'mutateRemove',
+              type: 'mutatestatement',
               children: [
-                {type: 'remove', value: 'remove'},
-                {type: '(', value: '('},
-                {type: 'User', value: 'User'},
-                {type: ',', value: ','},
                 {
-                  type: 'string_argument',
-                  children: [{type: '"name"', value: '"name"'}],
+                  type: 'mutateRemove',
+                  children: [
+                    {type: 'remove', value: 'remove'},
+                    {type: '(', value: '('},
+                    {type: 'User', value: 'User'},
+                    {type: ',', value: ','},
+                    {
+                      type: 'string_argument',
+                      children: [
+                        {type: '"name"', value: '"name"'},
+                      ],
+                    },
+                    {type: ')', value: ')'},
+                    {type: ';', value: ';'},
+                  ],
                 },
-                {type: ')', value: ')'},
-                {type: ';', value: ';'},
               ],
             },
           ],
         },
         {type: '<EOF>', value: '<EOF>'},
       ],
-    })
+    });
   });
 
   test('parses schema with nested schema', () => {
@@ -246,15 +268,21 @@ describe('Parser', () => {
             {type: 'User', value: 'User'},
             {type: '{', value: '{'},
             {
-              type: 'fielddef', 
+              type: 'fielddef',
               children: [
-                {type: 'name', value: 'name'}, {type: ':', value: ':'}, {type: 'type', children: [{type: 'string', value: 'string'}], }, {type: ';', value: ';'}, 
+                {type: 'name', value: 'name'},
+                {type: ':', value: ':'},
+                {type: 'type', children: [{type: 'string', value: 'string'}]},
+                {type: ';', value: ';'},
               ],
             },
             {
               type: 'fielddef',
               children: [
-                {type: 'age', value: 'age'}, {type: ':', value: ':'}, {type: 'type', children: [{type: 'integer', value: 'integer'}], }, {type: ';', value: ';'}
+                {type: 'age', value: 'age'},
+                {type: ':', value: ':'},
+                {type: 'type', children: [{type: 'integer', value: 'integer'}]},
+                {type: ';', value: ';'},
               ],
             },
             {type: '}', value: '}'},
@@ -269,7 +297,10 @@ describe('Parser', () => {
             {
               type: 'fielddef',
               children: [
-                {type: 'user', value: 'user'}, {type: ':', value: ':'}, {type: 'type', children: [{type: 'User', value: 'User'}], }, {type: ';', value: ';'}
+                {type: 'user', value: 'user'},
+                {type: ':', value: ':'},
+                {type: 'type', children: [{type: 'User', value: 'User'}]},
+                {type: ';', value: ';'},
               ],
             },
             {type: '}', value: '}'},
@@ -278,5 +309,248 @@ describe('Parser', () => {
         {type: '<EOF>', value: '<EOF>'},
       ],
     });
+  });
+
+  test('parses top-level if statements', () => {
+    const source = `
+      schema User {
+        name: string;
+        age: integer;
+      }
+      
+      if ( !has(User, "name") ) {
+        add(User, "name", string);
+      }
+    `;
+
+    const cst = parseToCST(source);
+
+    expect(cst).toEqual({
+      type: 'program',
+      children: [
+        {
+          type: 'schemadecl',
+          children: [
+            {type: 'schema', value: 'schema'},
+            {type: 'User', value: 'User'},
+            {type: '{', value: '{'},
+            {
+              type: 'fielddef',
+              children: [
+                {type: 'name', value: 'name'},
+                {type: ':', value: ':'},
+                {type: 'type', children: [{type: 'string', value: 'string'}]},
+                {type: ';', value: ';'},
+              ],
+            },
+            {
+              type: 'fielddef',
+              children: [
+                {type: 'age', value: 'age'},
+                {type: ':', value: ':'},
+                {type: 'type', children: [{type: 'integer', value: 'integer'}]},
+                {type: ';', value: ';'},
+              ],
+            },
+            {type: '}', value: '}'},
+          ],
+        },
+        {
+          type: 'statement',
+          children: [
+            {
+              type: 'toplevelifstatement',
+              children: [
+                {type: 'if', value: 'if'},
+                {type: '(', value: '('},
+                {
+                  type: 'hasCondition',
+                  children: [
+                    {type: '!', value: '!'},
+                    {type: 'has', value: 'has'},
+                    {type: '(', value: '('},
+                    {type: 'User', value: 'User'},
+                    {type: ',', value: ','},
+                    {
+                      type: 'string_argument',
+                      children: [
+                        {type: '"name"', value: '"name"'},
+                      ],
+                    },
+                    {type: ')', value: ')'},
+                  ],
+                },
+                {type: ')', value: ')'},
+                {type: '{', value: '{'},
+                {
+                  type: 'mutatestatement',
+                  children: [
+                    {
+                      type: 'mutateAdd',
+                      children: [
+                        {type: 'add', value: 'add'},
+                        {type: '(', value: '('},
+                        {type: 'User', value: 'User'},
+                        {type: ',', value: ','},
+                        {
+                          type: 'string_argument',
+                          children: [
+                            {type: '"name"', value: '"name"'},
+                          ],
+                        },
+                        {type: ',', value: ','},
+                        {
+                          type: 'type',
+                          children: [
+                            {type: 'string', value: 'string'},
+                          ],
+                        },
+                        {type: ')', value: ')'},
+                        {type: ';', value: ';'},
+                      ],
+                    },
+                  ],
+                },
+                {type: '}', value: '}'},
+              ],
+            },
+          ],
+        },
+        {type: '<EOF>', value: '<EOF>'},
+      ],
+    });
+  });
+
+  test('parses schema with array type in field', () => {
+    const source = `
+      schema User {
+        name: string;
+        tags: float[];
+      }
+    `;
+    const cst = parseToCST(source);
+
+    const schemadecl = cst.children?.[0] as CSTNode | undefined;
+    const fielddefTags = schemadecl?.children?.find(
+      (c: CSTNode) =>
+        c.type === 'fielddef' &&
+        c.children?.some((cc: CSTNode) => cc.value === 'tags'),
+    ) as CSTNode | undefined;
+    expect(fielddefTags).toBeDefined();
+    const typeNode = fielddefTags?.children?.find(
+      (c: CSTNode) => c.type === 'type',
+    ) as CSTNode | undefined;
+    expect(typeNode?.children?.map((c: CSTNode) => c.value)).toEqual([
+      'float',
+      '[',
+      ']',
+    ]);
+  });
+
+  test('parses mutate add with array type', () => {
+    const source = `
+      schema User { name: string; }
+      add(User, "tags", float[]);
+    `;
+    const cst = parseToCST(source);
+
+    function findInCST(node: CSTNode | undefined, type: string): CSTNode | undefined {
+      if (!node) return undefined;
+      if (node.type === type) return node;
+      for (const c of node.children ?? []) {
+        const found = findInCST(c, type);
+        if (found) return found;
+      }
+      return undefined;
+    }
+    const mutateStmt = findInCST(cst, 'mutatestatement') as CSTNode | undefined;
+    const mutateAdd = mutateStmt?.children?.find(
+      (c: CSTNode) => c.type === 'mutateAdd',
+    ) as CSTNode | undefined;
+    const typeNode = mutateAdd?.children?.find(
+      (c: CSTNode) => c.type === 'type',
+    ) as CSTNode | undefined;
+    expect(typeNode?.children?.map((c: CSTNode) => c.value)).toEqual([
+      'float',
+      '[',
+      ']',
+    ]);
+  });
+
+  test('parse() returns AST with array type in schema field', () => {
+    const source = `
+      schema User {
+        name: string;
+        tags: float[];
+      }
+    `;
+    const ast = parse(source);
+
+    const stmt = ast.statements[0];
+    if (!isSchemaDeclaration(stmt))
+      throw new Error('expected SchemaDeclaration');
+    const tagsField = stmt.fields.find(f => f.name === 'tags');
+    expect(tagsField).toEqual({
+      type: 'FieldDeclaration',
+      name: 'tags',
+      fieldType: {type: 'TypeExpression', typeName: 'float', isArray: true},
+      optional: false,
+    });
+  });
+
+  test('parse() returns AST with optional array field', () => {
+    const source = `
+      schema User {
+        ids: integer[] @optional;
+      }
+    `;
+    const ast = parse(source);
+
+    const stmt = ast.statements[0];
+    if (!isSchemaDeclaration(stmt))
+      throw new Error('expected SchemaDeclaration');
+    const field = stmt.fields[0];
+    expect(field.fieldType).toEqual({
+      type: 'TypeExpression',
+      typeName: 'integer',
+      isArray: true,
+    });
+    expect(field.optional).toBe(true);
+  });
+
+  test('parse() returns AST with array type in mutate add', () => {
+    const source = `
+      schema User { name: string; }
+      add(User, "tags", float[]);
+    `;
+    const ast = parse(source);
+
+    const mutateAdd = ast.statements.find(
+      (s: {type: string}) => s.type === 'MutateAdd',
+    );
+    expect(mutateAdd).toEqual({
+      type: 'MutateAdd',
+      schemaName: 'User',
+      fieldName: 'tags',
+      fieldType: {type: 'TypeExpression', typeName: 'float', isArray: true},
+    });
+  });
+
+  test('parse() throws for unknown field type in schema', () => {
+    const source = `
+      schema User {
+        name: string;
+        ref: User;
+      }
+    `;
+    expect(() => parse(source)).toThrow(/Unknown type for field/);
+  });
+
+  test('parse() throws for unknown type in mutate add', () => {
+    const source = `
+      schema User { name: string; }
+      add(User, "ref", User);
+    `;
+    expect(() => parse(source)).toThrow(/Unknown type/);
   });
 });

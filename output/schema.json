@@ -4,20 +4,7 @@
   "properties": {
     "name": {
       "type": "string"
-    },
-    "age": {
-      "type": "integer"
-    },
-    "isHuman": {
-      "type": "boolean"
-    },
-    "requireMe": {
-      "type": "number"
     }
   },
-  "required": [
-    "name",
-    "age",
-    "requireMe"
-  ]
+  "required": ["name"]
 }

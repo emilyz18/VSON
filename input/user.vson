@@ -1,7 +1,4 @@
 schema User {
   name: string;
-  age: integer;
-  isHuman: boolean @optional;
+  friend: subSchema @optional;
 }
-
-add(User, "requireMe", float);
