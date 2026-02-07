@@ -19,9 +19,9 @@
     "gen:patch": "tsx scripts/gen-patch.ts",
     "gen": "pnpm run gen-lexer && pnpm run gen-parser && pnpm run gen:patch",
     "check": "tsx scripts/check.ts",
-    "check:conflicts": "tsx scripts/check-conflicts.ts"
-    "gen": "pnpm run gen-lexer && pnpm run gen-parser",
-    "ui": "pnpm --dir ui dev"
+    "check:conflicts": "tsx scripts/check-conflicts.ts",
+    "ui": "pnpm --dir ui dev",
+    "api": "tsx src/server.ts"
   },
   "repository": {
     "type": "git",

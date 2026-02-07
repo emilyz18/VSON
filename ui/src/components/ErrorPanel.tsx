@@ -4,8 +4,9 @@ type Props = {
 
 export default function ErrorPanel({ errors }: Props) {
   return (
-    <div className="panel errors">
+    <div className="panel">
       <div className="panelHeader">Errors</div>
+
       {errors.length ? (
         <pre className="pre errorsPre">{errors.join("\n")}</pre>
       ) : (
