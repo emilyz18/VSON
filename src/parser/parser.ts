@@ -22,6 +22,9 @@ import type {
   FunctionCallExpression,
   NotExpression,
 } from '../ast/ast.js';
+import { ErrorListener } from '../errors/listener.js';
+import { ErrorContext } from '../errors/context.js';
+import _ from 'lodash';
 
 export interface CSTNode {
   type: string;
@@ -57,13 +60,20 @@ function cstFromTree(
   };
 }
 
-function parseType(typeContext: TypeContext): TypeExpression {
+function parseType(typeContext: TypeContext, errorCtx: ErrorContext): TypeExpression {
   let typeName;
-  if (typeContext.STRING()) typeName = 'string';
-  else if (typeContext.INTEGER()) typeName = 'integer';
-  else if (typeContext.FLOAT()) typeName = 'float';
-  else if (typeContext.BOOLEAN()) typeName = 'boolean';
-  else throw new Error('Unknown type in field or mutable statement');
+  if (typeContext.STRING()) {
+    typeName = 'string';
+  } else if (typeContext.INTEGER()) {
+    typeName = 'integer';
+  } else if (typeContext.FLOAT()) {
+    typeName = 'float';
+  } else if (typeContext.BOOLEAN()) {
+    typeName = 'boolean';
+  } else {
+    const error = errorCtx.getErrors(typeContext).find((e) => e.line === typeContext.start.line && e.column === typeContext.start.charPositionInLine);
+    throw new Error(`Unknown type in field or mutable statement: ${error?.text}`);
+  }
 
   return {
     type: 'TypeExpression',
@@ -95,23 +105,14 @@ function extractMutateFields(
   return {schemaName, fieldName: fieldNameRaw.slice(1, -1)};
 }
 
-function parseFieldDef(fieldDef: FielddefContext): FieldDeclaration {
+function parseFieldDef(fieldDef: FielddefContext, errorCtx: ErrorContext): FieldDeclaration {
   const fieldName = fieldDef.FIELD()?.text ?? '';
   const typeContext = fieldDef.type();
-
-  if (
-    !typeContext.STRING() &&
-    !typeContext.INTEGER() &&
-    !typeContext.FLOAT() &&
-    !typeContext.BOOLEAN()
-  ) {
-    throw new Error(`Unknown type for field '${fieldName}'`);
-  }
 
   return {
     type: 'FieldDeclaration',
     name: fieldName,
-    fieldType: parseType(typeContext),
+    fieldType: parseType(typeContext, errorCtx),
     optional: fieldDef.OPTIONAL() ? true : false,
   };
 }
@@ -132,7 +133,7 @@ const mutateHandlers: {
   {label: 'MutateRemove', getCtx: s => s.mutateRemove(), hasType: false},
 ];
 
-function parseMutateStatement(stmt: MutatestatementContext): MutateStatement {
+function parseMutateStatement(stmt: MutatestatementContext, errorCtx: ErrorContext): MutateStatement {
   for (const {label, getCtx, hasType} of mutateHandlers) {
     const ctx = getCtx(stmt);
     if (!ctx) continue;
@@ -146,7 +147,7 @@ function parseMutateStatement(stmt: MutatestatementContext): MutateStatement {
         type: label,
         schemaName,
         fieldName,
-        fieldType: parseType(typeCtx),
+        fieldType: parseType(typeCtx, errorCtx),
       } as MutateStatement;
     }
 
@@ -175,12 +176,12 @@ function parseHasConditionToExpression(
   return hasCall;
 }
 
-function parseTopLevelIfStatement(ifCtx: ToplevelifstatementContext): TopLevelIfStatement {
+function parseTopLevelIfStatement(ifCtx: ToplevelifstatementContext, errorCtx: ErrorContext): TopLevelIfStatement {
   const hasCond = ifCtx.hasCondition();
   const condition = parseHasConditionToExpression(hasCond);
   const trueStatements: Statement[] = ifCtx
     .mutatestatement()
-    .map((m: MutatestatementContext) => parseMutateStatement(m));
+    .map((m: MutatestatementContext) => parseMutateStatement(m, errorCtx));
   return {
     type: 'TopLevelIfStatement',
     condition,
@@ -188,7 +189,13 @@ function parseTopLevelIfStatement(ifCtx: ToplevelifstatementContext): TopLevelIf
   };
 }
 
-function buildAST(programContext: ProgramContext): Program {
+function buildAST(programContext: ProgramContext, errorCtx: ErrorContext): Program {
+  if (errorCtx.getContext()["_"]) {
+    // Generic syntax errors
+    // Assume it is either an schema declaration or statement error
+    throw new Error(`Invalid schema declaration or statement`);
+  }
+
   const schemadeclContext = programContext.schemadecl()[0]; // TODO: handle multiple schemas
 
   if (!schemadeclContext) {
@@ -199,16 +206,16 @@ function buildAST(programContext: ProgramContext): Program {
   }
 
   const schemaName = schemadeclContext.IDENTIFIER()?.text ?? '';
-  const fields = (schemadeclContext.fielddef() ?? []).map(parseFieldDef);
+  const fields = (schemadeclContext.fielddef() ?? []).map(fieldDef => parseFieldDef(fieldDef, errorCtx));
   const statements: Statement[] = [];
   for (const stmt of programContext.statement()) {
     const mutCtx = stmt.mutatestatement();
     if (mutCtx) {
-      statements.push(parseMutateStatement(mutCtx));
+      statements.push(parseMutateStatement(mutCtx, errorCtx));
     } else {
       const ifCtx = stmt.toplevelifstatement();
       if (ifCtx) {
-        statements.push(parseTopLevelIfStatement(ifCtx));
+        statements.push(parseTopLevelIfStatement(ifCtx, errorCtx));
       }
     }
   }
@@ -229,13 +236,26 @@ function buildAST(programContext: ProgramContext): Program {
 function createParser(source: string): {
   parser: VSONParser;
   tree: ProgramContext;
+  errorCtx: ErrorContext;
 } {
   const inputStream = CharStreams.fromString(source);
   const lexer = new VSONLexer(inputStream);
+
+  // Inject custom error handlers
+  lexer.removeErrorListeners();
+  const lexerErrorListener = new ErrorListener();
+  lexer.addErrorListener(lexerErrorListener);
+
   const tokenStream = new CommonTokenStream(lexer);
   const parser = new VSONParser(tokenStream);
+
+  parser.removeErrorListeners();
+  const parserErrorListener = new ErrorListener();
+  parser.addErrorListener(parserErrorListener);
+
   const tree = parser.program();
-  return {parser, tree};
+
+  return {parser, tree, errorCtx: parserErrorListener.errorCtx};
 }
 
 /**
@@ -244,8 +264,8 @@ function createParser(source: string): {
  * This is the main entry used by the compile pipeline.
  */
 export function parse(source: string): Program {
-  const {tree} = createParser(source);
-  return buildAST(tree);
+  const {tree, errorCtx} = createParser(source);
+  return buildAST(tree, errorCtx);
 }
 
 /**
