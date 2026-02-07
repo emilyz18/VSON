@@ -94,12 +94,13 @@ export interface HasCallExpression extends ASTNode {
   fieldName: string;
 }
 
+// TODO: currently do not have a use case, keeping it here for future extensibility
 export interface LiteralExpression extends ASTNode {
   type: 'LiteralExpression';
   value: boolean | number | string;
 }
 
-// TODO: do we want this as a use case?
+// TODO: currently do not have a use case, keeping it here for future extensibility
 export interface ComparisonExpression extends ASTNode {
   type: 'ComparisonExpression';
   operator: '>' | '<' | '>=' | '<=' | '==' | '!=';

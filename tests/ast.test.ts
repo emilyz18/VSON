@@ -194,7 +194,7 @@ describe('AST Generation', () => {
     });
   });
 
-  it('parses a schema with a top-level if and NotExpression on has()', () => {
+  it('parses a schema with a negating top-level if', () => {
     const input = `
       schema User {
         name: integer;

@@ -100,11 +100,13 @@ export abstract class BaseASTVisitor<T = void> implements ASTVisitor<T> {
     return undefined as T;
   }
 
+  // TODO: currently do not have a use case, keeping it here for future extensibility
   visitLiteralExpression(_node: LiteralExpression): T {
     // Default: leaf node
     return undefined as T;
   }
 
+  // TODO: currently do not have a use case, keeping it here for future extensibility
   visitComparisonExpression(node: ComparisonExpression): T {
     // Default: visit both sides
     this.visitConditionExpression(node.left);
@@ -132,6 +134,7 @@ export abstract class BaseASTVisitor<T = void> implements ASTVisitor<T> {
 
   // Helper to dispatch to the correct visit method based on node type
   protected visitStatement(statement: Statement): T {
+    // TODO: since we are disallowing schema declarations inside if statements, need to modify?
     if (statement.type === 'SchemaDeclaration') {
       return this.visitSchemaDeclaration(statement);
     } else if (statement.type === 'TopLevelIfStatement') {
