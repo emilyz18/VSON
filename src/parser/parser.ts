@@ -179,13 +179,22 @@ function parseTopLevelIfStatement(ifCtx: ToplevelifstatementContext): TopLevelIf
   const hasCond = ifCtx.hasCondition();
   const condition = parseHasConditionToExpression(hasCond);
   const trueStatements: Statement[] = ifCtx
-    .mutatestatement()
-    .map((m: MutatestatementContext) => parseMutateStatement(m));
+    .statement()
+    .map((stmtCtx: any) => parseStatement(stmtCtx));
   return {
     type: 'TopLevelIfStatement',
     condition,
     trueStatements,
   };
+}
+
+function parseStatement(stmtCtx: any): Statement {
+  if (stmtCtx.mutatestatement()) {
+    return parseMutateStatement(stmtCtx.mutatestatement());
+  } else if (stmtCtx.toplevelifstatement()) {
+    return parseTopLevelIfStatement(stmtCtx.toplevelifstatement());
+  }
+  throw new Error('Unknown statement type');
 }
 
 function buildAST(programContext: ProgramContext): Program {
@@ -225,7 +234,7 @@ function buildAST(programContext: ProgramContext): Program {
     ],
   };
 
-  console.log('AST:', JSON.stringify(astTree, null, 2)); // TODO: ezhang
+  // console.log('AST:', JSON.stringify(astTree, null, 2)); // TODO ezhang
 
   return astTree;
 }

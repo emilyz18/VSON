@@ -383,30 +383,35 @@ describe('Parser', () => {
                 {type: ')', value: ')'},
                 {type: '{', value: '{'},
                 {
-                  type: 'mutatestatement',
+                  type: 'statement',
                   children: [
                     {
-                      type: 'mutateAdd',
+                      type: 'mutatestatement',
                       children: [
-                        {type: 'add', value: 'add'},
-                        {type: '(', value: '('},
-                        {type: 'User', value: 'User'},
-                        {type: ',', value: ','},
                         {
-                          type: 'string_argument',
+                          type: 'mutateAdd',
                           children: [
-                            {type: '"name"', value: '"name"'},
+                            {type: 'add', value: 'add'},
+                            {type: '(', value: '('},
+                            {type: 'User', value: 'User'},
+                            {type: ',', value: ','},
+                            {
+                              type: 'string_argument',
+                              children: [
+                                {type: '"name"', value: '"name"'},
+                              ],
+                            },
+                            {type: ',', value: ','},
+                            {
+                              type: 'type',
+                              children: [
+                                {type: 'string', value: 'string'},
+                              ],
+                            },
+                            {type: ')', value: ')'},
+                            {type: ';', value: ';'},
                           ],
                         },
-                        {type: ',', value: ','},
-                        {
-                          type: 'type',
-                          children: [
-                            {type: 'string', value: 'string'},
-                          ],
-                        },
-                        {type: ')', value: ')'},
-                        {type: ';', value: ';'},
                       ],
                     },
                   ],

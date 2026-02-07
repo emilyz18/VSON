@@ -5,8 +5,8 @@ import {
   TypeExpression,
   MutateStatement,
   TopLevelIfStatement,
-  LogicalExpression,
-  NotExpression,
+  // LogicalExpression,
+  // NotExpression,
   HasCallExpression,
   ConditionExpression,
 } from '../ast/ast.js';
