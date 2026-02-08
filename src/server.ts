@@ -1,7 +1,7 @@
 import http from "node:http";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { compile } from "./compiler.js";
+import { compile, tryCompile } from "./compiler.js";
 
 const PORT = Number(process.env.PORT ?? 8787);
 
@@ -98,20 +98,11 @@ const server = http.createServer(async (req, res) => {
       const body = await readJson(req);
       const source = String(body?.source ?? "");
 
-      const schemas = compile(source);
-
-      const schemaNames = Object.keys(schemas);
-      const output =
-        schemaNames.length === 1 ? schemas[schemaNames[0]!] : { $defs: schemas };
-
-      const schemaText = JSON.stringify(output, null, 2);
-
-
+      const schemaText = tryCompile(source);
       res.statusCode = 200;
       res.setHeader("Content-Type", "application/json; charset=utf-8");
       res.end(
         JSON.stringify({
-          output,
           schemaText,
           errors: errorMessages, // may be []
         })
