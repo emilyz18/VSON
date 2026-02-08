@@ -29,25 +29,6 @@ function normalizeErrors(errs: any[]): any[] {
     .filter(Boolean);
 }
 
-function isPlainObject(v: unknown): v is Record<string, any> {
-  return typeof v === "object" && v !== null && !Array.isArray(v);
-}
-
-// merge for objects. replaces arrays and primitives
-function mergeJSON(base: any, patch: any): any {
-  if (!isPlainObject(base) || !isPlainObject(patch)) return patch;
-
-  const out: Record<string, any> = { ...base };
-  for (const key of Object.keys(patch)) {
-    const b = (base as any)[key];
-    const p = (patch as any)[key];
-
-    if (isPlainObject(b) && isPlainObject(p)) out[key] = mergeJSON(b, p);
-    else out[key] = p;
-  }
-  return out;
-}
-
 const validator2020 = customizeValidator({
   AjvClass: Ajv2020,
   ajvOptionsOverrides: {
@@ -111,13 +92,7 @@ export default function FormPanel({
 
   const writeMergedToInstance = (nextFormData: any) => {
     if (!selectedInstanceId) return;
-
-    if (parsedInstance.ok) {
-      const merged = mergeJSON(parsedInstance.value, nextFormData);
-      onChangeInstanceJsonText(selectedInstanceId, JSON.stringify(merged, null, 2));
-    } else {
-      onChangeInstanceJsonText(selectedInstanceId, JSON.stringify(nextFormData ?? {}, null, 2));
-    }
+    onChangeInstanceJsonText(selectedInstanceId, JSON.stringify(nextFormData ?? {}, null, 2));
   };
 
   return (
