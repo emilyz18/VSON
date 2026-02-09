@@ -11,6 +11,7 @@ import {
   ToplevelifstatementContext,
   HasConditionContext,
 } from './VSONParser.js';
+
 import type {
   Program,
   FieldDeclaration,
@@ -61,7 +62,7 @@ function cstFromTree(
 }
 
 function parseType(typeContext: TypeContext, errorCtx: ErrorContext): TypeExpression {
-  let typeName;
+  let typeName: string;
   if (typeContext.STRING()) {
     typeName = 'string';
   } else if (typeContext.INTEGER()) {
@@ -70,6 +71,8 @@ function parseType(typeContext: TypeContext, errorCtx: ErrorContext): TypeExpres
     typeName = 'float';
   } else if (typeContext.BOOLEAN()) {
     typeName = 'boolean';
+  } else if (typeContext.IDENTIFIER()) {
+    typeName = typeContext.IDENTIFIER()!.text;
   } else {
     const error = errorCtx.getErrors(typeContext).find((e) => e.line === typeContext.start.line && e.column === typeContext.start.charPositionInLine + 1);
     throw new Error(`Unknown type in field or mutable statement: '${error?.text}' at line ${error?.line} column ${error?.column}`);
@@ -108,6 +111,15 @@ function extractMutateFields(
 function parseFieldDef(fieldDef: FielddefContext, errorCtx: ErrorContext): FieldDeclaration {
   const fieldName = fieldDef.FIELD()?.text ?? '';
   const typeContext = fieldDef.type();
+  const hasKnownType = typeContext.STRING() ||
+                      typeContext.INTEGER() ||
+                      typeContext.FLOAT() ||
+                      typeContext.BOOLEAN() ||
+                      typeContext.IDENTIFIER()?.text !== undefined;
+
+  if (!hasKnownType) {
+    throw new Error(`Unknown type for field '${fieldName}'`);
+  }
 
   return {
     type: 'FieldDeclaration',
@@ -160,8 +172,8 @@ function parseMutateStatement(stmt: MutatestatementContext, errorCtx: ErrorConte
 function parseHasConditionToExpression(
   hasCond: HasConditionContext,
 ): ConditionExpression {
-  const schemaName = hasCond.IDENTIFIER()?.text ?? '';
-  const sa = hasCond.string_argument();
+  const schemaName = hasCond.hasConditionAtom()[0].IDENTIFIER()?.text ?? ''; // TODO: handle multiple has conditions
+  const sa = hasCond.hasConditionAtom()[0].string_argument();
   const fieldNameRaw =
     (sa?.SQ_STRING_ARGUMENT() ?? sa?.DQ_STRING_ARGUMENT())?.symbol?.text ?? '';
   const fieldName = fieldNameRaw.slice(1, -1);
@@ -170,7 +182,7 @@ function parseHasConditionToExpression(
     schemaName,
     fieldName,
   };
-  if (hasCond.NOT()) {
+  if (hasCond.hasConditionAtom()[0].NOT()) {
     return {type: 'NotExpression', argument: hasCall} as NotExpression;
   }
   return hasCall;
@@ -182,6 +194,7 @@ function parseTopLevelIfStatement(ifCtx: ToplevelifstatementContext, errorCtx: E
   const trueStatements: Statement[] = ifCtx
     .statement()
     .map((stmtCtx: any) => parseStatement(stmtCtx, errorCtx));
+
   return {
     type: 'TopLevelIfStatement',
     condition,

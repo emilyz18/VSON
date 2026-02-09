@@ -50,15 +50,25 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
 
     switch (node.type) {
       case 'MutateAdd':
-        schemaState.properties[node.fieldName] = this.resolveType(
-          node.fieldType,
-        ) as object;
+        const addType = this.resolveType(node.fieldType);
+        if (!addType) {
+          throw new Error(
+            `Schema reference type '${node.fieldType.typeName}' is not yet supported in add(). ` +
+              'Use built-in types: string, integer, float, boolean (or array forms like string[]).',
+          );
+        }
+        schemaState.properties[node.fieldName] = addType;
         schemaState.required.push(node.fieldName);
         break;
       case 'MutateAddOptional':
-        schemaState.properties[node.fieldName] = this.resolveType(
-          node.fieldType,
-        ) as object;
+        const addOptionalType = this.resolveType(node.fieldType);
+        if (!addOptionalType) {
+          throw new Error(
+            `Schema reference type '${node.fieldType.typeName}' is not yet supported in addOptional(). ` +
+              'Use built-in types: string, integer, float, boolean (or array forms like string[]).',
+          );
+        }
+        schemaState.properties[node.fieldName] = addOptionalType;
         break;
       case 'MutateRemove':
         delete schemaState.properties[node.fieldName];
@@ -136,8 +146,10 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
     // Resolve the type to JSON Schema
     const jsonSchemaType = this.resolveType(node.fieldType);
     if (!jsonSchemaType) {
+      const t = node.fieldType.typeName;
       throw new Error(
-        `Unknown type: ${node.fieldType.typeName} in field ${node.name}`,
+        `Schema reference type '${t}' is not yet supported in field '${node.name}'. ` +
+          'Use built-in types: string, integer, float, boolean (or array forms like string[]).',
       );
     }
 
