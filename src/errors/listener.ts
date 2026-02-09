@@ -6,8 +6,8 @@ export class ErrorListener<T> implements ANTLRErrorListener<T> {
     errorCtx: ErrorContext = new ErrorContext();
 
     syntaxError = (
-        recognizer: Recognizer<T, any>,
-        offendingSymbol: T | undefined,
+        _recognizer: Recognizer<T, any>,
+        _offendingSymbol: T | undefined,
         line: number,
         charPositionInLine: number,
         msg: string,
