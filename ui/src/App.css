@@ -1,0 +1,337 @@
+:root {
+  --bg: #0f1117;
+  --panel: #161a22;
+  --panel-2: #1d2230;
+  --border: #2a3042;
+  --text: #e6e9f0;
+  --header: #e6e9f0dc;
+  --muted: #9aa4bf;
+  --accent: #6ea8fe;
+  --danger: #ff6b6b;
+  --warn: #f0b429;
+  --ok: #4ade80;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+}
+
+button {
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #23283a;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+input {
+  background: var(--border);
+  color: var(--text);
+  border: 1px solid var(--muted);
+  padding: 6px 8px;
+}
+
+textarea {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 6px 8px;
+  resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.appHeader {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.appHeader h1 {
+  font-size: 16px;
+  margin: 0;
+  font-weight: 600;
+}
+
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+}
+
+.top {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.bottom {
+  height: 180px;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.panelHeader {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(to bottom, #1b2030, #161a22);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.panelHeader .actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--text);
+  font-weight: 400;
+}
+
+.codeContainer {
+  flex: 1;
+  overflow: hidden;
+}
+
+.pre {
+  margin: 0;
+  padding: 12px;
+  font-size: 12px;
+  background: #0c1020;
+}
+
+.errorsPre {
+  color: var(--danger);
+}
+
+.hint {
+  padding: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.badge {
+  margin-left: 10px;
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 500px;
+  border: 1px solid var(--border);
+}
+
+.badge.warn {
+  color: var(--warn);
+}
+
+.badge.ok {
+  color: var(--ok);
+}
+
+.sidebarOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  justify-content: flex-end;
+  z-index: 100;
+}
+
+.sidebar {
+  width: 50%;
+  height: 100%;
+  background: var(--panel);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  gap: 12px;
+  overflow: auto;
+}
+
+.sidebarHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sidebarHeader .title {
+  font-weight: 600;
+}
+
+.sidebarHeaderActions {
+  display: flex;
+  gap: 8px;
+}
+
+.sidebarClose {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.uploadBtn {
+  width: 100%;
+}
+
+.uploadInput {
+  display: none;
+}
+
+.instanceGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-content: flex-start;
+  max-height: 180px;
+  padding-right: 2px;
+}
+
+.instance {
+  text-align: left;
+  padding: 6px 8px;
+}
+
+.instance.active {
+  background: #2a3350;
+  border-color: var(--accent);
+}
+
+.instanceEditor {
+  display: flex;
+  flex-direction: column;
+}
+
+.instanceEditor label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+
+
+.formBody {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sidebarCodeMirror {
+  overflow: hidden;
+}
+
+.rjsf {
+  font-size: 14px;
+  border: 0px solid var(--border);
+  padding:0px;
+  margin:0px;
+}
+
+
+.rjsf fieldset {
+  border: 1px solid var(--border);
+}
+
+.rjsf label,
+.rjsf .control-label {
+  
+  color: var(--muted);
+}
+
+.rjsf .form-control {
+  width: 100%;
+}
+
+.rjsf input,
+.rjsf textarea,
+.rjsf select {
+  background: var(--border);
+  color: var(--text);
+}
+
+.rjsf .help-block,
+.rjsf .field-description {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 6px;
+}
+
+.rjsf .has-error .control-label,
+.rjsf .has-error .help-block,
+.formBody .rjsf .has-error .checkbox label,
+.rjsf .has-error .error-detail {
+  color: var(--danger);
+}
+
+.rjsf .error-detail,
+.rjsf .error-text {
+  margin: 6px 0 0;
+  color: var(--danger);
+  font-size: 12px;
+}
+
+.rjsf .btn {
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 12px;
+}
+
+.rjsf .btn:hover {
+  background: #23283a;
+}
+
+.rjsf .btn {
+  /* display: none; */
+  background-color: var(--border);
+  width: 100%;
+  border: 1px solid var(--accent);
+  border-radius: 0px;
+  margin-top: 10px;
+  margin-bottom:10px;
+}
+
+
+.sidebarChildren {
+  flex: 1;
+  min-height: 30%;
+}
