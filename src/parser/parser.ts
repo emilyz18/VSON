@@ -203,7 +203,7 @@ function buildAST(programContext: ProgramContext, errorCtx: ErrorContext): Progr
     }
 
     genericErrors.forEach((error) => {
-      errorMsg = `${errorMsg}Invalid schema declaration or statement at at line ${error?.line} column ${error?.column}\n`;
+      errorMsg = `${errorMsg}Invalid schema declaration or statement at line ${error?.line} column ${error?.column}\n`;
     });
 
     throw new Error(errorMsg);
