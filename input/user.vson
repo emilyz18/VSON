@@ -1,4 +1,21 @@
 schema User {
-  name: string;
-  friend: subSchema @optional;
+  name: integer;
+  age: integer;
+  toBeRemoved: boolean;
+}
+
+if (has(User, "name")) {
+  add(User, "requiredField", string);
+
+  if (!has(User, "missingField")) {
+    if (has(User, "age")) {
+        add(User, "missingField", integer);
+    }
+  }
+  addOptional(User, "optionalField", string);
+  remove(User, "toBeRemoved");
+
+  if (has(User, "toBeRemoved")) {
+    add(User, "shouldNotExist", boolean);
+  }
 }
