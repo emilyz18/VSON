@@ -13,9 +13,9 @@ describe('AST Error Handling', () => {
 });
 
 describe('AST Generation', () => {
-  it('returns empty program on empty input', () => {
-    const ast = parse('');
-    expect(ast).toEqual({type: 'Program', statements: []});
+  it('throws an error on empty input', () => {
+    const input = '';
+    expect(() => parse(input)).toThrow();
   });
 
   it('parses a simple schema', () => {
