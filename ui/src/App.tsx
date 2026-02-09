@@ -69,6 +69,7 @@ export default function App() {
           <SchemaPanel
             schemaText={compileFlow.schemaText}
             onOpenForm={() => setSidebarOpen(true)}
+            theme={theme}
           />
         </section>
 
