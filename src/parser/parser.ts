@@ -71,8 +71,8 @@ function parseType(typeContext: TypeContext, errorCtx: ErrorContext): TypeExpres
   } else if (typeContext.BOOLEAN()) {
     typeName = 'boolean';
   } else {
-    const error = errorCtx.getErrors(typeContext).find((e) => e.line === typeContext.start.line && e.column === typeContext.start.charPositionInLine);
-    throw new Error(`Unknown type in field or mutable statement: ${error?.text}`);
+    const error = errorCtx.getErrors(typeContext).find((e) => e.line === typeContext.start.line && e.column === typeContext.start.charPositionInLine + 1);
+    throw new Error(`Unknown type in field or mutable statement: '${error?.text}' at line ${error?.line} column ${error?.column}`);
   }
 
   return {
