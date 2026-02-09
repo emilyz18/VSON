@@ -1,6 +1,7 @@
 import { useRef, type ReactNode } from "react";
 import CodeMirror from "@uiw/react-codemirror";
 import { json } from "@codemirror/lang-json";
+import type { Theme } from "../state/useTheme";
 
 export type InstanceItem = {
   id: string;
@@ -22,6 +23,7 @@ type Props = {
   onRename: (id: string, name: string) => void;
   onChangeJsonText: (id: string, jsonText: string) => void;
 
+  theme: Theme;
   children?: ReactNode;
 };
 
@@ -35,6 +37,7 @@ export default function Sidebar({
   onUploadFile,
   onRename,
   onChangeJsonText,
+  theme,
   children,
 }: Props) {
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -101,7 +104,7 @@ export default function Sidebar({
             <div className="sidebarCodeMirror">
               <CodeMirror
                 value={selected.jsonText}
-                theme="dark"
+                theme={theme}
                 extensions={[json()]}
                 onChange={(value) => onChangeJsonText(selected.id, value)}
                 basicSetup={{
