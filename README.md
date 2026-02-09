@@ -197,6 +197,8 @@ Output (`output/schema.json`):
 | `pnpm compile:default` | Compile `input/user.vson` → `output/schema.json`           |
 | `pnpm gen`             | Regenerate lexer/parser (run manually if you change grammars; requires Java). Not used by other scripts. |
 | `pnpm check`           | Full validation: build, test, compile:default, conflicts, strict TS. **No Java** — scripts do not run or require Java. |
+| `pnpm backend`         | Starts the backend locally on port 8787 |
+| `pnpm ui`              | Starts the frontend on http://localhost:5173/  |
 
 > **Note:** All scripts are cross-platform and work on Windows, macOS, and Linux.
 
