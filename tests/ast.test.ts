@@ -1,5 +1,6 @@
 import {parse} from '../src/parser/parser';
 import {isSchemaDeclaration} from '../src/ast/ast';
+import {compile} from '../src/index.js';
 
 describe('AST Error Handling', () => {
   it('throws an error on unknown field type', () => {
@@ -8,7 +9,7 @@ describe('AST Error Handling', () => {
         name: mysterytype;
       }
     `;
-    expect(() => parse(input)).toThrow();
+    expect(() => compile(input)).toThrow();
   });
 });
 

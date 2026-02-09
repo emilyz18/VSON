@@ -1,4 +1,4 @@
-import {compile} from '../src/index.js';
+import {compile} from '../src/compiler.js';
 
 describe('SchemaDSL Compiler', () => {
   test('compiles basic schema', () => {
@@ -79,7 +79,7 @@ describe('SchemaDSL Compiler', () => {
     });
   });
 
-    test('compiles complex nested ifs and mutations', () => {
+  test('compiles complex nested ifs and mutations', () => {
     const source = `
       schema User {
         name: integer;

@@ -28,6 +28,8 @@ IF: 'if';
 HAS: 'has';
 
 NOT: '!';
+AND: '&&';
+OR: '||';
 
 IDENTIFIER: [A-Z][a-zA-Z]*;
 FIELD: [a-z][a-zA-Z]*;

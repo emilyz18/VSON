@@ -143,7 +143,7 @@ describe('Lexer', () => {
     ]);
   });
 
-  test('lexes top-level if statements', () => {
+  test('lexes simple top-level if statements', () => {
     const source = `
       schema User {
         name: string;
@@ -193,7 +193,7 @@ describe('Lexer', () => {
     ]);
   });
 
-    test('lexes nested if statements with add', () => {
+test('lexes nested if statements with add', () => {
     const source = `
       schema User {
         name: integer;
@@ -246,6 +246,88 @@ describe('Lexer', () => {
       {type: 'RPAREN', value: ')'},
       {type: 'SEMICOLON', value: ';'},
       {type: 'RBRACE', value: '}'},
+      {type: 'RBRACE', value: '}'},
+    ]);
+  });
+  
+  test('lexes complex top-level if statements', () => {
+    const source = `
+      schema User {
+        name: string;
+        age: integer;
+      }
+
+      if ( !has(User, "name") && has(User, "age") || has(User, "email") ) {
+        add(User, "name", string);
+        addOptional(User, "age", integer);
+        remove(User, "email");
+      }
+    `;
+
+    const tokens = tokenize(source);
+    expect(tokens).toEqual([
+      {type: 'SCHEMA', value: 'schema'},
+      {type: 'IDENTIFIER', value: 'User'},
+      {type: 'LBRACE', value: '{'},
+      {type: 'FIELD', value: 'name'},
+      {type: 'COLON', value: ':'},
+      {type: 'STRING', value: 'string'},
+      {type: 'SEMICOLON', value: ';'},
+      {type: 'FIELD', value: 'age'},
+      {type: 'COLON', value: ':'},
+      {type: 'INTEGER', value: 'integer'},
+      {type: 'SEMICOLON', value: ';'},
+      {type: 'RBRACE', value: '}'},
+      {type: 'IF', value: 'if'},
+      {type: 'LPAREN', value: '('},
+      {type: 'NOT', value: '!'},
+      {type: 'HAS', value: 'has'},
+      {type: 'LPAREN', value: '('},
+      {type: 'IDENTIFIER', value: 'User'},
+      {type: 'COMMA', value: ','},
+      {type: 'DQ_STRING_ARGUMENT', value: '"name"'},
+      {type: 'RPAREN', value: ')'},
+      {type: 'AND', value: '&&'},
+      {type: 'HAS', value: 'has'},
+      {type: 'LPAREN', value: '('},
+      {type: 'IDENTIFIER', value: 'User'},
+      {type: 'COMMA', value: ','},
+      {type: 'DQ_STRING_ARGUMENT', value: '"age"'},
+      {type: 'RPAREN', value: ')'},
+      {type: 'OR', value: '||'},
+      {type: 'HAS', value: 'has'},
+      {type: 'LPAREN', value: '('},
+      {type: 'IDENTIFIER', value: 'User'},
+      {type: 'COMMA', value: ','},
+      {type: 'DQ_STRING_ARGUMENT', value: '"email"'},
+      {type: 'RPAREN', value: ')'},
+      {type: 'RPAREN', value: ')'},
+      {type: 'LBRACE', value: '{'},
+      {type: 'ADD', value: 'add'},
+      {type: 'LPAREN', value: '('},
+      {type: 'IDENTIFIER', value: 'User'},
+      {type: 'COMMA', value: ','},
+      {type: 'DQ_STRING_ARGUMENT', value: '"name"'},
+      {type: 'COMMA', value: ','},
+      {type: 'STRING', value: 'string'},
+      {type: 'RPAREN', value: ')'},
+      {type: 'SEMICOLON', value: ';'},
+      {type: 'ADD_OPTIONAL', value: 'addOptional'},
+      {type: 'LPAREN', value: '('},
+      {type: 'IDENTIFIER', value: 'User'},
+      {type: 'COMMA', value: ','},
+      {type: 'DQ_STRING_ARGUMENT', value: '"age"'},
+      {type: 'COMMA', value: ','},
+      {type: 'INTEGER', value: 'integer'},
+      {type: 'RPAREN', value: ')'},
+      {type: 'SEMICOLON', value: ';'},
+      {type: 'REMOVE', value: 'remove'},
+      {type: 'LPAREN', value: '('},
+      {type: 'IDENTIFIER', value: 'User'},
+      {type: 'COMMA', value: ','},
+      {type: 'DQ_STRING_ARGUMENT', value: '"email"'},
+      {type: 'RPAREN', value: ')'},
+      {type: 'SEMICOLON', value: ';'},
       {type: 'RBRACE', value: '}'},
     ]);
   });
