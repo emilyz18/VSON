@@ -21,8 +21,10 @@ export class ErrorListener<T> implements ANTLRErrorListener<T> {
             {
                 text: text,
                 line: line,
-                column: charPositionInLine,
+                column: charPositionInLine + 1, // Convert to 1-indexing
             }
         );
+
+        console.log(this.errorCtx.getContext());
     };
 }
