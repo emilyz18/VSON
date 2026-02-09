@@ -1,5 +1,6 @@
 import CodeMirror from "@uiw/react-codemirror";
 import { javascript } from "@codemirror/lang-javascript";
+import type { Theme } from "../state/useTheme";
 
 type Props = {
   dsl: string;
@@ -8,6 +9,7 @@ type Props = {
   hasUncompiledChanges: boolean;
   isCompiling: boolean;
   canCompile: boolean;
+  theme: Theme;
 };
 
 export default function EditorPanel({
@@ -17,6 +19,7 @@ export default function EditorPanel({
   hasUncompiledChanges,
   isCompiling,
   canCompile,
+  theme,
 }: Props) {
   let badgeText = "compiled";
   let badgeClass = "badge ok";
@@ -48,7 +51,7 @@ export default function EditorPanel({
       <div className="codeContainer">
         <CodeMirror
           value={dsl}
-          theme="dark"
+          theme={theme}
           extensions={[javascript({ jsx: true })]}
           onChange={(value) => onChange(value)}
           basicSetup={{

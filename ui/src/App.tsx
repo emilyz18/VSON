@@ -10,11 +10,13 @@ import { safeJsonParse } from "./lib/json";
 import { buildErrors } from "./lib/errors";
 import { useJsonInstances } from "./state/JsonInstances";
 import { useCompileFlow } from "./state/useCompileFlow";
+import { useTheme } from "./state/useTheme";
 
 export default function App() {
   const instances = useJsonInstances();
   const compileFlow = useCompileFlow();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [theme, setTheme] = useTheme();
 
   const instanceParse = useMemo(
     () => safeJsonParse(instances.selected?.jsonText ?? "{}"),
@@ -35,6 +37,21 @@ export default function App() {
     <div className="shell">
       <header className="appHeader">
         <h1>Validate Schema Object Notation (VSON)</h1>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={theme === "dark"}
+          aria-label="Dark mode"
+          title={theme === "dark" ? "Dark mode on (click for light)" : "Light mode (click for dark)"}
+          className="themeSwitch"
+          onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+        >
+          <span className="themeSwitchTrack">
+            <span className="themeSwitchIcon themeSwitchSun" aria-hidden>☀️</span>
+            <span className="themeSwitchIcon themeSwitchMoon" aria-hidden>🌙</span>
+            <span className="themeSwitchThumb" />
+          </span>
+        </button>
       </header>
 
       <main className="main">
@@ -46,6 +63,7 @@ export default function App() {
             hasUncompiledChanges={compileFlow.hasUncompiledChanges}
             isCompiling={compileFlow.isCompiling}
             canCompile={compileFlow.canCompile}
+            theme={theme}
           />
 
           <SchemaPanel
@@ -69,6 +87,7 @@ export default function App() {
         onUploadFile={instances.uploadJsonFile}
         onRename={instances.renameInstance}
         onChangeJsonText={instances.updateInstanceJsonText}
+        theme={theme}
       >
         <FormPanel
           schemaText={compileFlow.schemaText}
