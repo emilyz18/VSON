@@ -191,11 +191,16 @@ function parseTopLevelIfStatement(ifCtx: ToplevelifstatementContext, errorCtx: E
 
 function buildAST(programContext: ProgramContext, errorCtx: ErrorContext): Program {
   const genericErrors = errorCtx.getErrors(programContext);
-  
-  if (genericErrors) {
+
+  if (genericErrors.length > 0) {
     // Generic syntax errors
     // Assume it is either an schema declaration or statement error
     let errorMsg = "";
+
+    // Special case: empty program
+    if (genericErrors.find((error) => error.text === '<EOF>')) {
+      throw new Error("Program cannot be empty");
+    }
 
     genericErrors.forEach((error) => {
       errorMsg = `${errorMsg}Invalid schema declaration or statement at at line ${error?.line} column ${error?.column}\n`;

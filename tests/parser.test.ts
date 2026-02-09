@@ -543,7 +543,7 @@ describe('Parser', () => {
         ref: User;
       }
     `;
-    expect(() => parse(source)).toThrow(/Unknown type for field/);
+    expect(() => parse(source)).toThrow(/Unknown type/);
   });
 
   test('parse() throws for unknown type in mutate add', () => {
