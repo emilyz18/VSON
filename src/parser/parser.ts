@@ -190,10 +190,18 @@ function parseTopLevelIfStatement(ifCtx: ToplevelifstatementContext, errorCtx: E
 }
 
 function buildAST(programContext: ProgramContext, errorCtx: ErrorContext): Program {
-  if (errorCtx.getContext()["_"]) {
+  const genericErrors = errorCtx.getErrors(programContext);
+  
+  if (genericErrors) {
     // Generic syntax errors
     // Assume it is either an schema declaration or statement error
-    throw new Error(`Invalid schema declaration or statement`);
+    let errorMsg = "";
+
+    genericErrors.forEach((error) => {
+      errorMsg = `${errorMsg}Invalid schema declaration or statement at at line ${error?.line} column ${error?.column}\n`;
+    });
+
+    throw new Error(errorMsg);
   }
 
   const schemadeclContext = programContext.schemadecl()[0]; // TODO: handle multiple schemas
