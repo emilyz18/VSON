@@ -4,6 +4,11 @@ import {
   FieldDeclaration,
   TypeExpression,
   MutateStatement,
+  TopLevelIfStatement,
+  // LogicalExpression,
+  // NotExpression,
+  HasCallExpression,
+  ConditionExpression,
 } from '../ast/ast.js';
 import {BaseASTVisitor} from '../ast/visitor.js';
 import {EvaluationContext, SchemaState} from './evaluator.js';
@@ -62,6 +67,43 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
         );
         break;
     }
+  }
+
+  override visitTopLevelIfStatement(node: TopLevelIfStatement): void {
+    // Evaluate the condition
+    const conditionResult = this.evaluateCondition(node.condition);
+    if (conditionResult) {
+      for (const stmt of node.trueStatements) {
+        this.visitStatement(stmt);
+      }
+    }
+  }
+
+  private evaluateCondition(expr: ConditionExpression): boolean {
+    switch (expr.type) {
+      case 'HasCallExpression':
+        return this.evaluateHasCall(expr);
+      case 'NotExpression':
+        return !this.evaluateCondition(expr.argument);
+
+      // TODO ezhang: uncomment when lexer + parser support these operations
+      // case 'LogicalExpression':
+      //   if (expr.operator === '&&') {
+      //     return this.evaluateCondition(expr.left) && this.evaluateCondition(expr.right);
+      //   } else {
+      //     return this.evaluateCondition(expr.left) || this.evaluateCondition(expr.right);
+      //   }
+
+      // TODO: support LiteralExpression, ComparisonExpression if needed
+      default:
+        return false;
+    }
+  }
+
+  private evaluateHasCall(expr: HasCallExpression): boolean {
+    const schemaState = this.context.schemas[expr.schemaName];
+    if (!schemaState) return false;
+    return Object.prototype.hasOwnProperty.call(schemaState.properties, expr.fieldName);
   }
 
   override visitSchemaDeclaration(node: SchemaDeclaration): void {

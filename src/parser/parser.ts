@@ -19,7 +19,7 @@ import type {
   TypeExpression,
   TopLevelIfStatement,
   ConditionExpression,
-  FunctionCallExpression,
+  HasCallExpression,
   NotExpression,
 } from '../ast/ast.js';
 import { ErrorListener } from '../errors/listener.js';
@@ -165,10 +165,10 @@ function parseHasConditionToExpression(
   const fieldNameRaw =
     (sa?.SQ_STRING_ARGUMENT() ?? sa?.DQ_STRING_ARGUMENT())?.symbol?.text ?? '';
   const fieldName = fieldNameRaw.slice(1, -1);
-  const hasCall: FunctionCallExpression = {
-    type: 'FunctionCallExpression',
-    functionName: 'has',
-    args: [schemaName, fieldName],
+  const hasCall: HasCallExpression = {
+    type: 'HasCallExpression',
+    schemaName,
+    fieldName,
   };
   if (hasCond.NOT()) {
     return {type: 'NotExpression', argument: hasCall} as NotExpression;
@@ -180,13 +180,22 @@ function parseTopLevelIfStatement(ifCtx: ToplevelifstatementContext, errorCtx: E
   const hasCond = ifCtx.hasCondition();
   const condition = parseHasConditionToExpression(hasCond);
   const trueStatements: Statement[] = ifCtx
-    .mutatestatement()
-    .map((m: MutatestatementContext) => parseMutateStatement(m, errorCtx));
+    .statement()
+    .map((stmtCtx: any) => parseStatement(stmtCtx, errorCtx));
   return {
     type: 'TopLevelIfStatement',
     condition,
     trueStatements,
   };
+}
+
+function parseStatement(stmtCtx: any, errorCtx: ErrorContext): Statement {
+  if (stmtCtx.mutatestatement()) {
+    return parseMutateStatement(stmtCtx.mutatestatement(), errorCtx);
+  } else if (stmtCtx.toplevelifstatement()) {
+    return parseTopLevelIfStatement(stmtCtx.toplevelifstatement(), errorCtx);
+  }
+  throw new Error('Unknown statement type');
 }
 
 function buildAST(programContext: ProgramContext, errorCtx: ErrorContext): Program {
@@ -233,7 +242,7 @@ function buildAST(programContext: ProgramContext, errorCtx: ErrorContext): Progr
     }
   }
 
-  return {
+  const astTree: Program = {
     type: 'Program',
     statements: [
       {
@@ -244,6 +253,8 @@ function buildAST(programContext: ProgramContext, errorCtx: ErrorContext): Progr
       ...statements,
     ],
   };
+  
+  return astTree;
 }
 
 function createParser(source: string): {
