@@ -1,12 +1,14 @@
 import CodeMirror from "@uiw/react-codemirror";
 import { json } from "@codemirror/lang-json";
+import type { Theme } from "../state/useTheme";
 
 type Props = {
   schemaText: string;
   onOpenForm: () => void;
+  theme: Theme;
 };
 
-export default function SchemaPanel({ schemaText, onOpenForm }: Props) {
+export default function SchemaPanel({ schemaText, onOpenForm, theme }: Props) {
   const hasSchema = schemaText.trim().length > 0;
 
   return (
@@ -25,7 +27,7 @@ export default function SchemaPanel({ schemaText, onOpenForm }: Props) {
         <div className="codeContainer">
           <CodeMirror
             value={schemaText}
-            theme="dark"
+            theme={theme}
             extensions={[json()]}
             editable={false}
             basicSetup={{
