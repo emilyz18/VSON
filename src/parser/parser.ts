@@ -19,7 +19,7 @@ import type {
   TypeExpression,
   TopLevelIfStatement,
   ConditionExpression,
-  FunctionCallExpression,
+  HasCallExpression,
   NotExpression,
 } from '../ast/ast.js';
 
@@ -164,10 +164,10 @@ function parseHasConditionToExpression(
   const fieldNameRaw =
     (sa?.SQ_STRING_ARGUMENT() ?? sa?.DQ_STRING_ARGUMENT())?.symbol?.text ?? '';
   const fieldName = fieldNameRaw.slice(1, -1);
-  const hasCall: FunctionCallExpression = {
-    type: 'FunctionCallExpression',
-    functionName: 'has',
-    args: [schemaName, fieldName],
+  const hasCall: HasCallExpression = {
+    type: 'HasCallExpression',
+    schemaName,
+    fieldName,
   };
   if (hasCond.NOT()) {
     return {type: 'NotExpression', argument: hasCall} as NotExpression;
@@ -179,13 +179,22 @@ function parseTopLevelIfStatement(ifCtx: ToplevelifstatementContext): TopLevelIf
   const hasCond = ifCtx.hasCondition();
   const condition = parseHasConditionToExpression(hasCond);
   const trueStatements: Statement[] = ifCtx
-    .mutatestatement()
-    .map((m: MutatestatementContext) => parseMutateStatement(m));
+    .statement()
+    .map((stmtCtx: any) => parseStatement(stmtCtx));
   return {
     type: 'TopLevelIfStatement',
     condition,
     trueStatements,
   };
+}
+
+function parseStatement(stmtCtx: any): Statement {
+  if (stmtCtx.mutatestatement()) {
+    return parseMutateStatement(stmtCtx.mutatestatement());
+  } else if (stmtCtx.toplevelifstatement()) {
+    return parseTopLevelIfStatement(stmtCtx.toplevelifstatement());
+  }
+  throw new Error('Unknown statement type');
 }
 
 function buildAST(programContext: ProgramContext): Program {
@@ -213,7 +222,7 @@ function buildAST(programContext: ProgramContext): Program {
     }
   }
 
-  return {
+  const astTree: Program = {
     type: 'Program',
     statements: [
       {
@@ -224,6 +233,8 @@ function buildAST(programContext: ProgramContext): Program {
       ...statements,
     ],
   };
+  
+  return astTree;
 }
 
 function createParser(source: string): {

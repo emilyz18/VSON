@@ -59,6 +59,277 @@ describe('AST Generation', () => {
       ],
     });
   });
+
+  it('parses a schema with mutate statements', () => {
+    const input = `
+      schema User {
+        name: integer;
+        age: integer;
+        toBeRemoved: boolean;
+      }
+
+      add(User, "requiredField", string);
+      addOptional(User, "optionalField", string);
+      remove(User, "toBeRemoved");
+    `;
+    const ast = parse(input);
+    expect(ast).toEqual({
+      type: 'Program',
+      statements: [
+        {
+          type: 'SchemaDeclaration',
+          name: 'User',
+          fields: [
+            {
+              type: 'FieldDeclaration',
+              name: 'name',
+              fieldType: { type: 'TypeExpression', typeName: 'integer', isArray: false },
+              optional: false,
+            },
+            {
+              type: 'FieldDeclaration',
+              name: 'age',
+              fieldType: { type: 'TypeExpression', typeName: 'integer', isArray: false },
+              optional: false,
+            },
+            {
+              type: 'FieldDeclaration',
+              name: 'toBeRemoved',
+              fieldType: { type: 'TypeExpression', typeName: 'boolean', isArray: false },
+              optional: false,
+            },
+          ],
+        },
+        {
+          type: 'MutateAdd',
+          schemaName: 'User',
+          fieldName: 'requiredField',
+          fieldType: { type: 'TypeExpression', typeName: 'string', isArray: false },
+        },
+        {
+          type: 'MutateAddOptional',
+          schemaName: 'User',
+          fieldName: 'optionalField',
+          fieldType: { type: 'TypeExpression', typeName: 'string', isArray: false },
+        },
+        {
+          type: 'MutateRemove',
+          schemaName: 'User',
+          fieldName: 'toBeRemoved',
+        },
+      ],
+    });
+  });
+
+  it('parses a schema with a top-level if and mutates', () => {
+    const input = `
+      schema User {
+        name: integer;
+        age: integer;
+        toBeRemoved: boolean;
+      }
+
+      if (has(User, "name")) {
+        add(User, "requiredField", string);
+        addOptional(User, "optionalField", string);
+        remove(User, "toBeRemoved");
+      }
+    `;
+    const ast = parse(input);
+    expect(ast).toEqual({
+      type: 'Program',
+      statements: [
+        {
+          type: 'SchemaDeclaration',
+          name: 'User',
+          fields: [
+            {
+              type: 'FieldDeclaration',
+              name: 'name',
+              fieldType: { type: 'TypeExpression', typeName: 'integer', isArray: false },
+              optional: false,
+            },
+            {
+              type: 'FieldDeclaration',
+              name: 'age',
+              fieldType: { type: 'TypeExpression', typeName: 'integer', isArray: false },
+              optional: false,
+            },
+            {
+              type: 'FieldDeclaration',
+              name: 'toBeRemoved',
+              fieldType: { type: 'TypeExpression', typeName: 'boolean', isArray: false },
+              optional: false,
+            },
+          ],
+        },
+        {
+          type: 'TopLevelIfStatement',
+          condition: {
+            type: 'HasCallExpression',
+            schemaName: 'User',
+            fieldName: 'name',
+          },
+          trueStatements: [
+            {
+              type: 'MutateAdd',
+              schemaName: 'User',
+              fieldName: 'requiredField',
+              fieldType: { type: 'TypeExpression', typeName: 'string', isArray: false },
+            },
+            {
+              type: 'MutateAddOptional',
+              schemaName: 'User',
+              fieldName: 'optionalField',
+              fieldType: { type: 'TypeExpression', typeName: 'string', isArray: false },
+            },
+            {
+              type: 'MutateRemove',
+              schemaName: 'User',
+              fieldName: 'toBeRemoved',
+            },
+          ],
+        },
+      ],
+    });
+  });
+
+  it('parses a schema with a negating top-level if', () => {
+    const input = `
+      schema User {
+        name: integer;
+        age: integer;
+        toBeRemoved: boolean;
+      }
+
+      if (!has(User, "name")) {
+        add(User, "requiredField", string);
+        addOptional(User, "optionalField", string);
+        remove(User, "toBeRemoved");
+      }
+    `;
+    const ast = parse(input);
+    expect(ast).toEqual({
+      type: 'Program',
+      statements: [
+        {
+          type: 'SchemaDeclaration',
+          name: 'User',
+          fields: [
+            {
+              type: 'FieldDeclaration',
+              name: 'name',
+              fieldType: { type: 'TypeExpression', typeName: 'integer', isArray: false },
+              optional: false,
+            },
+            {
+              type: 'FieldDeclaration',
+              name: 'age',
+              fieldType: { type: 'TypeExpression', typeName: 'integer', isArray: false },
+              optional: false,
+            },
+            {
+              type: 'FieldDeclaration',
+              name: 'toBeRemoved',
+              fieldType: { type: 'TypeExpression', typeName: 'boolean', isArray: false },
+              optional: false,
+            },
+          ],
+        },
+        {
+          type: 'TopLevelIfStatement',
+          condition: {
+            type: 'NotExpression',
+            argument: {
+              type: 'HasCallExpression',
+              schemaName: 'User',
+              fieldName: 'name',
+            },
+          },
+          trueStatements: [
+            {
+              type: 'MutateAdd',
+              schemaName: 'User',
+              fieldName: 'requiredField',
+              fieldType: { type: 'TypeExpression', typeName: 'string', isArray: false },
+            },
+            {
+              type: 'MutateAddOptional',
+              schemaName: 'User',
+              fieldName: 'optionalField',
+              fieldType: { type: 'TypeExpression', typeName: 'string', isArray: false },
+            },
+            {
+              type: 'MutateRemove',
+              schemaName: 'User',
+              fieldName: 'toBeRemoved',
+            },
+          ],
+        },
+      ],
+    });
+  });
+
+  test('parses AST for nested if statements with add', () => {
+    const source = `
+      schema User {
+        name: integer;
+      }
+
+      if (has(User, "name")) {
+        if (!has(User, "missingField")) {
+          add(User, "missingField", integer);
+        }
+      }
+    `;
+    const ast = parse(source);
+    expect(ast).toEqual({
+      type: 'Program',
+      statements: [
+        {
+          type: 'SchemaDeclaration',
+          name: 'User',
+          fields: [
+            {
+              type: 'FieldDeclaration',
+              name: 'name',
+              fieldType: {type: 'TypeExpression', typeName: 'integer', isArray: false},
+              optional: false,
+            },
+          ],
+        },
+        {
+          type: 'TopLevelIfStatement',
+          condition: {
+            type: 'HasCallExpression',
+            schemaName: 'User',
+            fieldName: 'name',
+          },
+          trueStatements: [
+            {
+              type: 'TopLevelIfStatement',
+              condition: {
+                type: 'NotExpression',
+                argument: {
+                  type: 'HasCallExpression',
+                  schemaName: 'User',
+                  fieldName: 'missingField',
+                },
+              },
+              trueStatements: [
+                {
+                  type: 'MutateAdd',
+                  schemaName: 'User',
+                  fieldName: 'missingField',
+                  fieldType: {type: 'TypeExpression', typeName: 'integer', isArray: false},
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+  });
 });
 
 describe('AST array types and type shapes', () => {
