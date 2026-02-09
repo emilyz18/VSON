@@ -1,11 +1,7 @@
 import { RuleContext } from "antlr4ts";
 
 // Returns type context names with more general contexts first
-// Unknown contexts are marked as "_"
+// Unknown contexts are marked as "ProgramContext"
 export function getContextPath(context: RuleContext | undefined): string[] {
-    if (context === undefined) {
-        return ["_"];
-    }
-
-    return (context.constructor.name || "_").split("_").reverse();
+    return (context?.constructor.name || "ProgramContext").split("_").reverse();
 }
