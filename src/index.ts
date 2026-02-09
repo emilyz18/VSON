@@ -1,16 +1,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import {parse} from './parser/parser.js';
-import {EvaluationVisitor} from './evaluator/evaluation-visitor.js';
-import {generate} from './evaluator/generator.js';
+import {tryCompile, parse} from './compiler.js';
 import {parseArgs} from './cli.js';
 
-function compile(source: string): Record<string, object> {
-  const ast = parse(source);
-  const visitor = new EvaluationVisitor();
-  const context = visitor.evaluate(ast);
-  return generate(context).schemas;
-}
 
 function runCompile(args: {inputFile: string; outputFile: string}): void {
   const {inputFile, outputFile} = args;
@@ -39,21 +31,15 @@ function runCompile(args: {inputFile: string; outputFile: string}): void {
   }
 
   try {
-    const schemas = compile(source);
-    const schemaNames = Object.keys(schemas);
-    const output =
-      schemaNames.length === 1 ? schemas[schemaNames[0]!] : {$defs: schemas};
-
+    const output = tryCompile(source);
     const outDir = path.dirname(outputFile);
     if (outDir && !fs.existsSync(outDir)) {
-      fs.mkdirSync(outDir, {recursive: true});
+      fs.mkdirSync(outDir, { recursive: true });
     }
 
-    fs.writeFileSync(outputFile, JSON.stringify(output, null, 2));
+    fs.writeFileSync(outputFile, output);
     console.log(`✓ Compiled ${inputFile} → ${outputFile}`);
   } catch (e) {
-    // Print only the error message, not the stack trace
-    console.error(`vson compile: error: ${(e as Error).message}`);
     process.exit(1);
   }
 }
@@ -75,4 +61,4 @@ if (process.env.NODE_ENV !== 'test') {
   main();
 }
 
-export {compile, parse};
+export {tryCompile as compile, parse};
