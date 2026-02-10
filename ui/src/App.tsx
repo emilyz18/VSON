@@ -109,6 +109,7 @@ export default function App() {
           selectedInstanceId={instances.selected?.id ?? null}
           selectedInstanceJsonText={instances.selected?.jsonText ?? ""}
           onChangeInstanceJsonText={instances.updateInstanceJsonText}
+          theme={theme}
         />
       </Sidebar>
     </div>

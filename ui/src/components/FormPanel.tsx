@@ -2,6 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import Form from "@rjsf/core";
 import { customizeValidator } from "@rjsf/validator-ajv8";
 import Ajv2020 from "ajv/dist/2020";
+import CodeMirror from "@uiw/react-codemirror";
+import { json } from "@codemirror/lang-json";
+import type { Theme } from "../state/useTheme";
 
 type Props = {
   schemaText: string;
@@ -9,6 +12,7 @@ type Props = {
   selectedInstanceId: string | null;
   selectedInstanceJsonText: string;
   onChangeInstanceJsonText: (id: string, jsonText: string) => void;
+  theme: Theme;
 };
 
 type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -42,6 +46,7 @@ export default function FormPanel({
   selectedInstanceId,
   selectedInstanceJsonText,
   onChangeInstanceJsonText,
+  theme,
 }: Props) {
   const parsedSchema = useMemo(() => safeParseJson<any>(schemaText), [schemaText]);
   const parsedInstance = useMemo(
@@ -49,11 +54,15 @@ export default function FormPanel({
     [selectedInstanceJsonText]
   );
 
-  const [lastErrors, setLastErrors] = useState<any[]>([]);
+const [validation, setValidation] = useState<{ hasRun: boolean; errors: any[] }>({
+  hasRun: false,
+  errors: [],
+});
 
-  useEffect(() => {
-    setLastErrors([]);
-  }, [selectedInstanceId, schemaText]);
+useEffect(() => {
+  setValidation({ hasRun: false, errors: [] });
+}, [selectedInstanceId, schemaText]);
+
 
   const hasSchema = schemaText.trim().length > 0;
   const hasInstance = Boolean(selectedInstanceId);
@@ -86,6 +95,15 @@ export default function FormPanel({
   }
 
   const schema = parsedSchema.value;
+  const uiSchema = useMemo(
+  () => ({
+    "ui:submitButtonOptions": {
+      submitText: "Validate",
+    },
+  }),
+  []
+);
+
 
   // reads from the textarea JSON if it is valid, otherwise it starts empty.
   const formData = parsedInstance.ok ? parsedInstance.value : undefined;
@@ -105,6 +123,7 @@ export default function FormPanel({
 
       <Form
         schema={schema}
+        uiSchema={uiSchema}
         validator={validator2020}
         formData={formData}
         liveValidate={true}
@@ -112,23 +131,48 @@ export default function FormPanel({
         showErrorList={false}
         onChange={(e) => {
           writeMergedToInstance(e.formData);
-          setLastErrors(normalizeErrors(e.errors ?? []));
+          if (validation.hasRun) {
+            setValidation({ hasRun: true, errors: normalizeErrors(e.errors ?? []) });
+          }
         }}
-        onError={(errors) => setLastErrors(normalizeErrors(errors ?? []))}
+        onError={(errors) =>
+          setValidation({ hasRun: true, errors: normalizeErrors(errors ?? []) })
+        }
         onSubmit={(e) => {
           writeMergedToInstance(e.formData);
-          setLastErrors([]);
+          setValidation({ hasRun: true, errors: [] });
         }}
       />
+
 
       <div className="panel validationErrors">
         <div className="panelHeader">Validation errors</div>
 
-        {lastErrors.length > 0 ? (
-          <pre className="pre">{JSON.stringify(lastErrors, null, 2)}</pre>
-        ) : (
-          <pre className="pre">No Errors!</pre>
-        )}
+        <div className="validationErrorsCodeMirror">
+          {!validation.hasRun && (
+            <div className="validationHint">
+              Click <i>Validate</i> to run schema validation and see errors here.
+            </div>
+          )}
+
+          {validation.hasRun && (
+            <CodeMirror
+              value={
+                validation.errors.length > 0
+                  ? JSON.stringify(validation.errors, null, 2)
+                  : "No validation errors found."
+              }
+              theme={theme}
+              extensions={[json()]}
+              readOnly={true}
+              basicSetup={{
+                lineNumbers: true,
+                autocompletion: false,
+              }}
+            />
+          )}
+
+        </div>
       </div>
     </div>
   );
