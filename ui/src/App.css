@@ -167,6 +167,73 @@ textarea {
   transform: translateY(-50%) translateX(32px);
 }
 
+.themeSwitch {
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.themeSwitch:hover .themeSwitchTrack {
+  border-color: var(--accent);
+}
+
+.themeSwitchTrack {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 56px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  padding: 2px;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.themeSwitchIcon {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 12px;
+  line-height: 1;
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+.themeSwitchSun {
+  left: 6px;
+}
+
+.themeSwitchMoon {
+  right: 6px;
+}
+
+[data-theme="dark"] .themeSwitchMoon {
+  opacity: 1;
+}
+
+[data-theme="light"] .themeSwitchSun {
+  opacity: 1;
+}
+
+.themeSwitchThumb {
+  position: absolute;
+  left: 2px;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--text);
+  transition: transform 0.2s ease;
+  transform: translateY(-50%) translateX(0);
+}
+
+[data-theme="dark"] .themeSwitchThumb {
+  transform: translateY(-50%) translateX(32px);
+}
+
 .main {
   flex: 1;
   display: flex;
