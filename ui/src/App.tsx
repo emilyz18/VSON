@@ -36,7 +36,8 @@ export default function App() {
   return (
     <div className="shell">
       <header className="appHeader">
-        <h1>Validate Schema Object Notation (VSON)</h1>
+        <img className="logo" alt="Logo" src={theme === "dark" ? "dark_logo.png" : "light_logo.png"} />
+        <h1>Validate Schema Object Notation</h1>
         <button
           type="button"
           role="switch"
