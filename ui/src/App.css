@@ -350,7 +350,6 @@ textarea {
   display: flex;
   flex-direction: column;
   padding: 12px;
-  gap: 12px;
   overflow: auto;
 }
 
@@ -383,6 +382,8 @@ textarea {
 }
 
 .instanceGrid {
+  margin-top: 10px;
+  margin-bottom: 10px;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -527,4 +528,16 @@ textarea {
 
 [data-theme="dark"] .logo {
   content: url('./assets/dark_logo.png');
+}
+
+.sidebar .instanceEditor.panel {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.validationHint {
+  padding: 12px;
+}
+
+.sidebar form button[type="submit"] {
+  font-size: 14px;
 }
