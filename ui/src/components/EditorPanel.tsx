@@ -54,6 +54,7 @@ export default function EditorPanel({
           theme={theme}
           extensions={[javascript({ jsx: true })]}
           onChange={(value) => onChange(value)}
+          minHeight="50vh"
           basicSetup={{
             lineNumbers: true,
             autocompletion: false,
