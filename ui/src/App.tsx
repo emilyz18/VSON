@@ -17,6 +17,7 @@ export default function App() {
   const compileFlow = useCompileFlow();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [theme, setTheme] = useTheme();
+  const [maxHeight, setMaxHeight] = useState("50vh");
 
   const instanceParse = useMemo(
     () => safeJsonParse(instances.selected?.jsonText ?? "{}"),
@@ -32,6 +33,14 @@ export default function App() {
       instanceJsonError,
     });
   }, [compileFlow.compileErrors, instances.selected, instanceParse]);
+
+  const updateMaxHeight = (newHeight: string) => {
+    setMaxHeight((prevHeight) => {
+      const prevValue = parseFloat(prevHeight);
+      const newValue = parseFloat(newHeight);
+      return `${Math.max(prevValue, newValue)}vh`;
+    });
+  };
 
   return (
     <div className="shell">
@@ -65,12 +74,16 @@ export default function App() {
             isCompiling={compileFlow.isCompiling}
             canCompile={compileFlow.canCompile}
             theme={theme}
+            maxHeight={maxHeight} 
+            updateMaxHeight={updateMaxHeight} 
           />
 
           <SchemaPanel
             schemaText={compileFlow.schemaText}
             onOpenForm={() => setSidebarOpen(true)}
             theme={theme}
+            maxHeight={maxHeight} 
+            updateMaxHeight={updateMaxHeight}
           />
         </section>
 

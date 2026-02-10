@@ -20,7 +20,9 @@ export default function EditorPanel({
   isCompiling,
   canCompile,
   theme,
-}: Props) {
+  maxHeight,
+  updateMaxHeight,
+}: Props & { maxHeight: string; updateMaxHeight: (newHeight: string) => void }) {
   let badgeText = "compiled";
   let badgeClass = "badge ok";
 
@@ -53,8 +55,12 @@ export default function EditorPanel({
           value={dsl}
           theme={theme}
           extensions={[javascript({ jsx: true })]}
-          onChange={(value) => onChange(value)}
-          minHeight="50vh"
+          onChange={(value) => {
+            onChange(value);
+            const editorHeight = document.querySelector(".codeContainer")?.clientHeight || 0;
+            updateMaxHeight(`${editorHeight / window.innerHeight * 100}vh`);
+          }}
+          minHeight={parseFloat(maxHeight) < 50 ? "50vh" : maxHeight}
           basicSetup={{
             lineNumbers: true,
             autocompletion: false,

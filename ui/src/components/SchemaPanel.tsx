@@ -1,15 +1,32 @@
 import CodeMirror from "@uiw/react-codemirror";
 import { json } from "@codemirror/lang-json";
 import type { Theme } from "../state/useTheme";
+import { useEffect, useRef } from "react";
 
 type Props = {
   schemaText: string;
   onOpenForm: () => void;
   theme: Theme;
+  maxHeight: string;
+  updateMaxHeight: (newHeight: string) => void;
 };
 
-export default function SchemaPanel({ schemaText, onOpenForm, theme }: Props) {
+export default function SchemaPanel({
+  schemaText,
+  onOpenForm,
+  theme,
+  maxHeight,
+  updateMaxHeight,
+}: Props) {
   const hasSchema = schemaText.trim().length > 0;
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (containerRef.current) {
+      const schemaHeight = containerRef.current.clientHeight || 0;
+      updateMaxHeight(`${(schemaHeight / window.innerHeight) * 100}vh`);
+    }
+  }, [schemaText, updateMaxHeight]);
 
   return (
     <div className="panel">
@@ -24,13 +41,13 @@ export default function SchemaPanel({ schemaText, onOpenForm, theme }: Props) {
       </div>
 
       {hasSchema ? (
-        <div className="codeContainer">
+        <div className="codeContainer" ref={containerRef}>
           <CodeMirror
             value={schemaText}
             theme={theme}
             extensions={[json()]}
             editable={false}
-            minHeight="50vh"
+            minHeight={parseFloat(maxHeight) < 50 ? "50vh" : maxHeight}
             basicSetup={{
               lineNumbers: true,
               autocompletion: false,
@@ -38,7 +55,9 @@ export default function SchemaPanel({ schemaText, onOpenForm, theme }: Props) {
           />
         </div>
       ) : (
-        <div className="hint">No schema yet. Compile your DSL to generate JSON Schema.</div>
+        <div className="hint">
+          No schema yet. Compile your DSL to generate JSON Schema.
+        </div>
       )}
     </div>
   );
