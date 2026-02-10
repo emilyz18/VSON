@@ -30,6 +30,7 @@ export default function SchemaPanel({ schemaText, onOpenForm, theme }: Props) {
             theme={theme}
             extensions={[json()]}
             editable={false}
+            minHeight="50vh"
             basicSetup={{
               lineNumbers: true,
               autocompletion: false,
