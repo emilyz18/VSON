@@ -4,6 +4,11 @@ import {
   FieldDeclaration,
   TypeExpression,
   MutateStatement,
+  TopLevelIfStatement,
+  // LogicalExpression,
+  // NotExpression,
+  HasCallExpression,
+  ConditionExpression,
 } from '../ast/ast.js';
 import {BaseASTVisitor} from '../ast/visitor.js';
 import {EvaluationContext, SchemaState} from './evaluator.js';
@@ -45,15 +50,25 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
 
     switch (node.type) {
       case 'MutateAdd':
-        schemaState.properties[node.fieldName] = this.resolveType(
-          node.fieldType,
-        ) as object;
+        const addType = this.resolveType(node.fieldType);
+        if (!addType) {
+          throw new Error(
+            `Schema reference type '${node.fieldType.typeName}' is not yet supported in add(). ` +
+              'Use built-in types: string, integer, float, boolean (or array forms like string[]).',
+          );
+        }
+        schemaState.properties[node.fieldName] = addType;
         schemaState.required.push(node.fieldName);
         break;
       case 'MutateAddOptional':
-        schemaState.properties[node.fieldName] = this.resolveType(
-          node.fieldType,
-        ) as object;
+        const addOptionalType = this.resolveType(node.fieldType);
+        if (!addOptionalType) {
+          throw new Error(
+            `Schema reference type '${node.fieldType.typeName}' is not yet supported in addOptional(). ` +
+              'Use built-in types: string, integer, float, boolean (or array forms like string[]).',
+          );
+        }
+        schemaState.properties[node.fieldName] = addOptionalType;
         break;
       case 'MutateRemove':
         delete schemaState.properties[node.fieldName];
@@ -62,6 +77,43 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
         );
         break;
     }
+  }
+
+  override visitTopLevelIfStatement(node: TopLevelIfStatement): void {
+    // Evaluate the condition
+    const conditionResult = this.evaluateCondition(node.condition);
+    if (conditionResult) {
+      for (const stmt of node.trueStatements) {
+        this.visitStatement(stmt);
+      }
+    }
+  }
+
+  private evaluateCondition(expr: ConditionExpression): boolean {
+    switch (expr.type) {
+      case 'HasCallExpression':
+        return this.evaluateHasCall(expr);
+      case 'NotExpression':
+        return !this.evaluateCondition(expr.argument);
+
+      // TODO ezhang: uncomment when lexer + parser support these operations
+      // case 'LogicalExpression':
+      //   if (expr.operator === '&&') {
+      //     return this.evaluateCondition(expr.left) && this.evaluateCondition(expr.right);
+      //   } else {
+      //     return this.evaluateCondition(expr.left) || this.evaluateCondition(expr.right);
+      //   }
+
+      // TODO: support LiteralExpression, ComparisonExpression if needed
+      default:
+        return false;
+    }
+  }
+
+  private evaluateHasCall(expr: HasCallExpression): boolean {
+    const schemaState = this.context.schemas[expr.schemaName];
+    if (!schemaState) return false;
+    return Object.prototype.hasOwnProperty.call(schemaState.properties, expr.fieldName);
   }
 
   override visitSchemaDeclaration(node: SchemaDeclaration): void {
@@ -94,8 +146,10 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
     // Resolve the type to JSON Schema
     const jsonSchemaType = this.resolveType(node.fieldType);
     if (!jsonSchemaType) {
+      const t = node.fieldType.typeName;
       throw new Error(
-        `Unknown type: ${node.fieldType.typeName} in field ${node.name}`,
+        `Schema reference type '${t}' is not yet supported in field '${node.name}'. ` +
+          'Use built-in types: string, integer, float, boolean (or array forms like string[]).',
       );
     }
 

@@ -1,4 +1,4 @@
-import {compile} from '../src/index.js';
+import {compile} from '../src/compiler.js';
 
 describe('SchemaDSL Compiler', () => {
   test('compiles basic schema', () => {
@@ -76,6 +76,44 @@ describe('SchemaDSL Compiler', () => {
         nickname: {type: 'string'},
       },
       required: ['name', 'email'],
+    });
+  });
+
+  test('compiles complex nested ifs and mutations', () => {
+    const source = `
+      schema User {
+        name: integer;
+        age: integer;
+        toBeRemoved: boolean;
+      }
+
+      if (has(User, "name")) {
+        add(User, "requiredField", string);
+
+        if (!has(User, "missingField")) {
+          if (has(User, "age")) {
+            add(User, "missingField", integer);
+          }
+        }
+        addOptional(User, "optionalField", string);
+        remove(User, "toBeRemoved");
+
+        if (has(User, "toBeRemoved")) {
+          add(User, "shouldNotExist", boolean);
+        }
+      }
+    `;
+    const result = compile(source);
+    expect(result['User']).toMatchObject({
+      type: 'object',
+      properties: {
+        name: {type: 'integer'},
+        age: {type: 'integer'},
+        requiredField: {type: 'string'},
+        missingField: {type: 'integer'},
+        optionalField: {type: 'string'},
+      },
+      required: ['name', 'age', 'requiredField', 'missingField'],
     });
   });
 });

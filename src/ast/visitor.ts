@@ -8,10 +8,10 @@ import {
   TopLevelIfStatement,
   LogicalExpression,
   NotExpression,
-  FunctionCallExpression,
+  HasCallExpression,
+  ConditionExpression,
   LiteralExpression,
   ComparisonExpression,
-  ConditionExpression,
 } from './ast.js';
 
 /**
@@ -31,7 +31,7 @@ export interface ASTVisitor<T = void> {
   visitTopLevelIfStatement(node: TopLevelIfStatement): T;
   visitLogicalExpression(node: LogicalExpression): T;
   visitNotExpression(node: NotExpression): T;
-  visitFunctionCallExpression(node: FunctionCallExpression): T;
+  visitHasCallExpression(node: HasCallExpression): T;
   visitLiteralExpression(node: LiteralExpression): T;
   visitComparisonExpression(node: ComparisonExpression): T;
 }
@@ -95,17 +95,18 @@ export abstract class BaseASTVisitor<T = void> implements ASTVisitor<T> {
     return undefined as T;
   }
 
-  visitFunctionCallExpression(_node: FunctionCallExpression): T {
-    // Default: leaf node
-    // TODO: define functions as nodes?
+  visitHasCallExpression(_node: HasCallExpression): T {
+    // Default: leaf node for has() calls
     return undefined as T;
   }
 
+  // TODO: currently do not have a use case, keeping it here for future extensibility
   visitLiteralExpression(_node: LiteralExpression): T {
     // Default: leaf node
     return undefined as T;
   }
 
+  // TODO: currently do not have a use case, keeping it here for future extensibility
   visitComparisonExpression(node: ComparisonExpression): T {
     // Default: visit both sides
     this.visitConditionExpression(node.left);
@@ -120,8 +121,8 @@ export abstract class BaseASTVisitor<T = void> implements ASTVisitor<T> {
         return this.visitLogicalExpression(expr);
       case 'NotExpression':
         return this.visitNotExpression(expr);
-      case 'FunctionCallExpression':
-        return this.visitFunctionCallExpression(expr);
+      case 'HasCallExpression':
+        return this.visitHasCallExpression(expr);
       case 'LiteralExpression':
         return this.visitLiteralExpression(expr);
       case 'ComparisonExpression':
