@@ -160,7 +160,7 @@ useEffect(() => {
               value={
                 validation.errors.length > 0
                   ? JSON.stringify(validation.errors, null, 2)
-                  : "No validation errors found."
+                  : "No validation errors found ✅"
               }
               theme={theme}
               extensions={[json()]}
