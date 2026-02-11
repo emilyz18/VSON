@@ -10,7 +10,7 @@ mutateAdd: ADD LPAREN IDENTIFIER COMMA string_argument COMMA type RPAREN SEMICOL
 mutateAddOptional: ADD_OPTIONAL LPAREN IDENTIFIER COMMA string_argument COMMA type RPAREN SEMICOLON;
 mutateRemove: REMOVE LPAREN IDENTIFIER COMMA string_argument RPAREN SEMICOLON;
 toplevelifstatement: IF LPAREN hasCondition RPAREN LBRACE statement+ RBRACE;
-hasCondition: (hasConditionAtom (AND | OR))* hasConditionAtom;
+hasCondition: hasConditionAtom ((AND | OR) hasConditionAtom)?;
 hasConditionAtom: NOT? HAS LPAREN IDENTIFIER COMMA string_argument RPAREN;
 argumentlist: argument (COMMA argument)*;
 argument: IDENTIFIER

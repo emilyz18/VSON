@@ -116,4 +116,54 @@ describe('SchemaDSL Compiler', () => {
       required: ['name', 'age', 'requiredField', 'missingField'],
     });
   });
+
+  test('compiles schema with AND logical expression', () => {
+    const source = `
+      schema User {
+        name: string;
+        age: integer;
+      }
+      
+      if (has(User, "name") && has(User, "age")) {
+        add(User, "email", string);
+        addOptional(User, "phone", string);
+      }
+    `;
+    const result = compile(source);
+    expect(result['User']).toMatchObject({
+      type: 'object',
+      properties: {
+        name: {type: 'string'},
+        age: {type: 'integer'},
+        email: {type: 'string'},
+        phone: {type: 'string'},
+      },
+      required: ['name', 'age', 'email'],
+    });
+  });
+
+  test('compiles schema with OR logical expression and negation', () => {
+    const source = `
+      schema User {
+        name: string;
+        age: integer;
+      }
+      
+      if (!has(User, "email") || !has(User, "phone")) {
+        add(User, "status", string);
+        addOptional(User, "lastLogin", string);
+      }
+    `;
+    const result = compile(source);
+    expect(result['User']).toMatchObject({
+      type: 'object',
+      properties: {
+        name: {type: 'string'},
+        age: {type: 'integer'},
+        status: {type: 'string'},
+        lastLogin: {type: 'string'},
+      },
+      required: ['name', 'age', 'status'],
+    });
+  });
 });

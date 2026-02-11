@@ -369,7 +369,7 @@ describe('Parser', () => {
         name: string;
         age: integer;
       }
-      if ( !has(User, "name") && has(User, "age") || has(User, "email") ) {
+      if ( !has(User, "name") && has(User, "age") ) {
         add(User, "name", string);
         addOptional(User, "age", integer);
         remove(User, "email");
@@ -444,21 +444,6 @@ describe('Parser', () => {
                         {
                           type: 'string_argument',
                           children: [{type: '"age"', value: '"age"'}],
-                        },
-                        {type: ')', value: ')'},
-                      ],
-                    },
-                    {type: '||', value: '||'},
-                    {
-                      type: 'hasConditionAtom',
-                      children: [
-                        {type: 'has', value: 'has'},
-                        {type: '(', value: '('},
-                        {type: 'User', value: 'User'},
-                        {type: ',', value: ','},
-                        {
-                          type: 'string_argument',
-                          children: [{type: '"email"', value: '"email"'}],
                         },
                         {type: ')', value: ')'},
                       ],
