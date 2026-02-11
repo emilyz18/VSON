@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import Sidebar from "./components/Sidebar";
 import EditorPanel from "./components/EditorPanel";
 import SchemaPanel from "./components/SchemaPanel";
@@ -38,27 +38,24 @@ export default function App() {
     });
   }, [compileFlow.compileErrors, instances.selected, instanceParse]);
 
-  const updateMaxHeight = (newHeight: string) => {
-    setMaxHeight((prevHeight) => {
-      const prevValue = parseFloat(prevHeight);
-      const newValue = parseFloat(newHeight);
-      return `${Math.max(prevValue, newValue)}vh`;
+  const updateMaxHeight = useCallback((newHeight: string) => {
+    setMaxHeight((prev) => {
+      const prevValue = parseFloat(prev);
+      const nextValue = parseFloat(newHeight);
+      // round to prevent jitter
+      const prevRounded = Math.round(prevValue * 100) / 100;
+      const nextRounded = Math.round(nextValue * 100) / 100;
+      return prevRounded === nextRounded ? prev : `${nextRounded}vh`;
     });
-  };
+  }, []);
 
   const openTutorial = () => {
     const el =
       schemaPanelRef.current ?? (document.querySelector(".schemaPanel") as HTMLDivElement | null);
 
-    if (el) {
-      setSchemaRect(el.getBoundingClientRect());
-    } else {
-      setSchemaRect(null);
-    }
-
+    setSchemaRect(el ? el.getBoundingClientRect() : null);
     setTutorialOpen(true);
   };
-
 
   return (
     <div className="shell">
@@ -115,7 +112,6 @@ export default function App() {
             canCompile={compileFlow.canCompile}
             theme={theme}
             maxHeight={maxHeight}
-            updateMaxHeight={updateMaxHeight}
           />
 
           <SchemaPanel
@@ -151,6 +147,7 @@ export default function App() {
           selectedInstanceJsonText={instances.selected?.jsonText ?? ""}
           onChangeInstanceJsonText={instances.updateInstanceJsonText}
           theme={theme}
+          maxHeight={maxHeight}
         />
       </Sidebar>
     </div>

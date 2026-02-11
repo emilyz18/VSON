@@ -19,17 +19,34 @@ const SchemaPanel = forwardRef<HTMLDivElement, Props>(function SchemaPanel(
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (containerRef.current) {
-      const schemaHeight = containerRef.current.clientHeight || 0;
-      updateMaxHeight(`${(schemaHeight / window.innerHeight) * 100}vh`);
-    }
-  }, [schemaText, updateMaxHeight]);
+    const el = containerRef.current;
+    if (!el || !hasSchema) return;
+
+    const toVh = (px: number) =>
+      window.innerHeight > 0 ? (px / window.innerHeight) * 100 : 0;
+
+    const measure = () => {
+      requestAnimationFrame(() => {
+        const h = el.clientHeight || 0;
+        const vh = toVh(h);
+        updateMaxHeight(`${vh}vh`);
+      });
+    };
+
+    measure();
+
+    const onResize = () => measure();
+    window.addEventListener("resize", onResize);
+
+    return () => {
+      window.removeEventListener("resize", onResize);
+    };
+  }, [schemaText, hasSchema, updateMaxHeight]);
 
   return (
     <div className="panel schemaPanel" ref={panelRef}>
       <div className="panelHeader">
         <div>JSON Schema</div>
-
         <div className="actions">
           <button type="button" onClick={onOpenForm} disabled={!hasSchema}>
             Validate JSON

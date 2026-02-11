@@ -13,6 +13,7 @@ type Props = {
   selectedInstanceJsonText: string;
   onChangeInstanceJsonText: (id: string, jsonText: string) => void;
   theme: Theme;
+  maxHeight: string;
 };
 
 type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -47,6 +48,7 @@ export default function FormPanel({
   selectedInstanceJsonText,
   onChangeInstanceJsonText,
   theme,
+  maxHeight,
 }: Props) {
   const parsedSchema = useMemo(() => safeParseJson<any>(schemaText), [schemaText]);
   const parsedInstance = useMemo(
@@ -104,13 +106,13 @@ useEffect(() => {
   []
 );
 
-
-  // reads from the textarea JSON if it is valid, otherwise it starts empty.
   const formData = parsedInstance.ok ? parsedInstance.value : undefined;
 
   const writeMergedToInstance = (nextFormData: any) => {
     if (!selectedInstanceId) return;
-    onChangeInstanceJsonText(selectedInstanceId, JSON.stringify(nextFormData ?? {}, null, 2));
+    const nextText = JSON.stringify(nextFormData ?? {}, null, 2);
+    if (nextText === selectedInstanceJsonText) return;
+    onChangeInstanceJsonText(selectedInstanceId, nextText);
   };
 
   return (
@@ -132,7 +134,7 @@ useEffect(() => {
         onChange={(e) => {
           writeMergedToInstance(e.formData);
           if (validation.hasRun) {
-            setValidation({ hasRun: true, errors: normalizeErrors(e.errors ?? []) });
+            setValidation({ hasRun: true, errors: normalizeErrors(e.errors ?? []),});
           }
         }}
         onError={(errors) =>
@@ -149,13 +151,11 @@ useEffect(() => {
         <div className="panelHeader">Validation errors</div>
 
         <div className="validationErrorsCodeMirror">
-          {!validation.hasRun && (
+          {!validation.hasRun ? (
             <div className="validationHint">
               Click <i>Validate</i> to run schema validation and see errors here.
             </div>
-          )}
-
-          {validation.hasRun && (
+          ) : (
             <CodeMirror
               value={
                 validation.errors.length > 0
@@ -165,13 +165,13 @@ useEffect(() => {
               theme={theme}
               extensions={[json()]}
               readOnly={true}
+              minHeight={parseFloat(maxHeight) < 50 ? "50vh" : maxHeight}
               basicSetup={{
                 lineNumbers: true,
                 autocompletion: false,
               }}
             />
           )}
-
         </div>
       </div>
     </div>

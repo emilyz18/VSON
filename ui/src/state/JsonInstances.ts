@@ -41,7 +41,13 @@ export function useJsonInstances() {
   }, []);
 
   const updateInstanceJsonText = useCallback((id: string, jsonText: string) => {
-    setInstances((prev) => prev.map((x) => (x.id === id ? { ...x, jsonText } : x)));
+    setInstances((prev) =>
+      prev.map((x) => {
+        if (x.id !== id) return x;
+        if (x.jsonText === jsonText) return x;
+        return { ...x, jsonText };
+      })
+    );
   }, []);
 
   return {
