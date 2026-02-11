@@ -172,20 +172,45 @@ function parseMutateStatement(stmt: MutatestatementContext, errorCtx: ErrorConte
 function parseHasConditionToExpression(
   hasCond: HasConditionContext,
 ): ConditionExpression {
-  const schemaName = hasCond.hasConditionAtom()[0].IDENTIFIER()?.text ?? ''; // TODO: handle multiple has conditions
-  const sa = hasCond.hasConditionAtom()[0].string_argument();
-  const fieldNameRaw =
-    (sa?.SQ_STRING_ARGUMENT() ?? sa?.DQ_STRING_ARGUMENT())?.symbol?.text ?? '';
-  const fieldName = fieldNameRaw.slice(1, -1);
-  const hasCall: HasCallExpression = {
-    type: 'HasCallExpression',
-    schemaName,
-    fieldName,
-  };
-  if (hasCond.hasConditionAtom()[0].NOT()) {
-    return {type: 'NotExpression', argument: hasCall} as NotExpression;
+  const atoms = hasCond.hasConditionAtom();
+  if (atoms.length === 1) {
+    // Only one hasConditionAtom, no operator
+    const schemaName = atoms[0].IDENTIFIER()?.text ?? '';
+    const sa = atoms[0].string_argument();
+    const fieldNameRaw = (sa?.SQ_STRING_ARGUMENT() ?? sa?.DQ_STRING_ARGUMENT())?.symbol?.text ?? '';
+    const fieldName = fieldNameRaw.slice(1, -1);
+    const hasCall: HasCallExpression = {
+      type: 'HasCallExpression',
+      schemaName,
+      fieldName,
+    };
+    if (atoms[0].NOT()) {
+      return {type: 'NotExpression', argument: hasCall} as NotExpression;
+    }
+    return hasCall;
+  } else if (atoms.length === 2) {
+    // Two hasConditionAtoms, must have a single operator
+    // Find the operator token (TerminalNode)
+    const opNode = hasCond.children?.find((child: any) => {
+      return child instanceof TerminalNode && (child.text === '&&' || child.text === '||');
+    });
+    if (!opNode) {
+      throw new Error('Expected a single logical operator between two has conditions');
+    }
+    const operator = opNode.text as '&&' | '||';
+    const left = atoms[0];
+    const right = atoms[1];
+    const leftExpr = parseHasConditionToExpression({hasConditionAtom: () => [left] } as HasConditionContext);
+    const rightExpr = parseHasConditionToExpression({hasConditionAtom: () => [right] } as HasConditionContext);
+    return {
+      type: 'LogicalExpression',
+      operator,
+      left: leftExpr,
+      right: rightExpr,
+    };
+  } else {
+    throw new Error('Only a single logical operator between two has conditions is supported');
   }
-  return hasCall;
 }
 
 function parseTopLevelIfStatement(ifCtx: ToplevelifstatementContext, errorCtx: ErrorContext): TopLevelIfStatement {

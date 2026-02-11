@@ -97,12 +97,12 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
         return !this.evaluateCondition(expr.argument);
 
       // TODO ezhang: uncomment when lexer + parser support these operations
-      // case 'LogicalExpression':
-      //   if (expr.operator === '&&') {
-      //     return this.evaluateCondition(expr.left) && this.evaluateCondition(expr.right);
-      //   } else {
-      //     return this.evaluateCondition(expr.left) || this.evaluateCondition(expr.right);
-      //   }
+      case 'LogicalExpression':
+        if (expr.operator === '&&') {
+          return this.evaluateCondition(expr.left) && this.evaluateCondition(expr.right);
+        } else {
+          return this.evaluateCondition(expr.left) || this.evaluateCondition(expr.right);
+        }
 
       // TODO: support LiteralExpression, ComparisonExpression if needed
       default:

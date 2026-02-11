@@ -4,7 +4,7 @@ schema User {
   toBeRemoved: boolean;
 }
 
-if (has(User, "name")) {
+if (has(User, "name") || has(User, "sd")) {
   add(User, "requiredField", string);
 
   if (!has(User, "missingField")) {
