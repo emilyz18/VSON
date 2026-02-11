@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import tutorialMd from "../assets/tutorial.md?raw";
+import referenceMd from "../assets/reference.md?raw";
 
 type Rect = { x: number; y: number; w: number; h: number };
 
@@ -199,7 +199,7 @@ export default function TutorialWindow({
       <div className="tutorialBody">
         <div className="tutorialMarkdown">
           <ReactMarkdown remarkPlugins={[remarkGfm]}>
-            {tutorialMd}
+            {referenceMd}
           </ReactMarkdown>
         </div>
       </div>
