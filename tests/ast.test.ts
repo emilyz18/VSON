@@ -331,6 +331,150 @@ describe('AST Generation', () => {
       ],
     });
   });
+
+  it('parses AST with AND logical expression', () => {
+    const input = `
+      schema User {
+        name: string;
+        age: integer;
+      }
+      
+      if (has(User, "name") && has(User, "age")) {
+        add(User, "email", string);
+        addOptional(User, "phone", string);
+      }
+    `;
+    const ast = parse(input);
+    expect(ast).toEqual({
+      type: 'Program',
+      statements: [
+        {
+          type: 'SchemaDeclaration',
+          name: 'User',
+          fields: [
+            {
+              type: 'FieldDeclaration',
+              name: 'name',
+              fieldType: { type: 'TypeExpression', typeName: 'string', isArray: false },
+              optional: false,
+            },
+            {
+              type: 'FieldDeclaration',
+              name: 'age',
+              fieldType: { type: 'TypeExpression', typeName: 'integer', isArray: false },
+              optional: false,
+            },
+          ],
+        },
+        {
+          type: 'TopLevelIfStatement',
+          condition: {
+            type: 'LogicalExpression',
+            operator: '&&',
+            left: {
+              type: 'HasCallExpression',
+              schemaName: 'User',
+              fieldName: 'name',
+            },
+            right: {
+              type: 'HasCallExpression',
+              schemaName: 'User',
+              fieldName: 'age',
+            },
+          },
+          trueStatements: [
+            {
+              type: 'MutateAdd',
+              schemaName: 'User',
+              fieldName: 'email',
+              fieldType: { type: 'TypeExpression', typeName: 'string', isArray: false },
+            },
+            {
+              type: 'MutateAddOptional',
+              schemaName: 'User',
+              fieldName: 'phone',
+              fieldType: { type: 'TypeExpression', typeName: 'string', isArray: false },
+            },
+          ],
+        },
+      ],
+    });
+  });
+
+  it('parses AST with OR logical expression and negation', () => {
+    const input = `
+      schema User {
+        name: string;
+        age: integer;
+      }
+      
+      if (!has(User, "email") || !has(User, "phone")) {
+        add(User, "status", string);
+        addOptional(User, "lastLogin", string);
+      }
+    `;
+    const ast = parse(input);
+    expect(ast).toEqual({
+      type: 'Program',
+      statements: [
+        {
+          type: 'SchemaDeclaration',
+          name: 'User',
+          fields: [
+            {
+              type: 'FieldDeclaration',
+              name: 'name',
+              fieldType: { type: 'TypeExpression', typeName: 'string', isArray: false },
+              optional: false,
+            },
+            {
+              type: 'FieldDeclaration',
+              name: 'age',
+              fieldType: { type: 'TypeExpression', typeName: 'integer', isArray: false },
+              optional: false,
+            },
+          ],
+        },
+        {
+          type: 'TopLevelIfStatement',
+          condition: {
+            type: 'LogicalExpression',
+            operator: '||',
+            left: {
+              type: 'NotExpression',
+              argument: {
+                type: 'HasCallExpression',
+                schemaName: 'User',
+                fieldName: 'email',
+              },
+            },
+            right: {
+              type: 'NotExpression',
+              argument: {
+                type: 'HasCallExpression',
+                schemaName: 'User',
+                fieldName: 'phone',
+              },
+            },
+          },
+          trueStatements: [
+            {
+              type: 'MutateAdd',
+              schemaName: 'User',
+              fieldName: 'status',
+              fieldType: { type: 'TypeExpression', typeName: 'string', isArray: false },
+            },
+            {
+              type: 'MutateAddOptional',
+              schemaName: 'User',
+              fieldName: 'lastLogin',
+              fieldType: { type: 'TypeExpression', typeName: 'string', isArray: false },
+            },
+          ],
+        },
+      ],
+    });
+  });
 });
 
 describe('AST array types and type shapes', () => {
@@ -409,4 +553,5 @@ describe('AST array types and type shapes', () => {
       'boolean',
     ]);
   });
+
 });
