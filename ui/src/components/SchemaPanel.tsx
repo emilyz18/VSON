@@ -1,7 +1,7 @@
 import CodeMirror from "@uiw/react-codemirror";
 import { json } from "@codemirror/lang-json";
 import type { Theme } from "../state/useTheme";
-import { useEffect, useRef } from "react";
+import { forwardRef, useEffect, useRef } from "react";
 
 type Props = {
   schemaText: string;
@@ -11,13 +11,10 @@ type Props = {
   updateMaxHeight: (newHeight: string) => void;
 };
 
-export default function SchemaPanel({
-  schemaText,
-  onOpenForm,
-  theme,
-  maxHeight,
-  updateMaxHeight,
-}: Props) {
+const SchemaPanel = forwardRef<HTMLDivElement, Props>(function SchemaPanel(
+  { schemaText, onOpenForm, theme, maxHeight, updateMaxHeight }: Props,
+  panelRef
+) {
   const hasSchema = schemaText.trim().length > 0;
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -29,7 +26,7 @@ export default function SchemaPanel({
   }, [schemaText, updateMaxHeight]);
 
   return (
-    <div className="panel">
+    <div className="panel schemaPanel" ref={panelRef}>
       <div className="panelHeader">
         <div>JSON Schema</div>
 
@@ -61,4 +58,6 @@ export default function SchemaPanel({
       )}
     </div>
   );
-}
+});
+
+export default SchemaPanel;
