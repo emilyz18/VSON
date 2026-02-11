@@ -24,7 +24,7 @@ npm install -g pnpm
 pnpm install          # Install dependencies
 pnpm test             # Run tests
 pnpm compile:default  # Compile input/user.vson → output/schema.json
-
+pnpm app              # Start backend + validation UI
 ```
 
 ---
@@ -215,6 +215,7 @@ Output (`output/schema.json`):
 | `pnpm build`           | Compile TypeScript to `dist/`                              |
 | `pnpm dev -- <args>`   | Run CLI without building (e.g. `pnpm dev -- compile ...`)  |
 | `pnpm start -- <args>` | Run built CLI (`node dist/index.js`)                       |
+| `pnpm app`             | Starts the backend and UI together (backend on :8787, UI on :5173) |
 | `pnpm compile:default` | Compile `input/user.vson` → `output/schema.json`           |
 | `pnpm gen`             | Regenerate lexer/parser (run manually if you change grammars; requires Java). Not used by other scripts. |
 | `pnpm check`           | Full validation: build, test, compile:default, conflicts, strict TS. **No Java** — scripts do not run or require Java. |
