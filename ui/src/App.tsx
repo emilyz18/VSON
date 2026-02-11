@@ -1,16 +1,16 @@
-import { useMemo, useState } from "react";
-import Sidebar from "./components/Sidebar";
-import EditorPanel from "./components/EditorPanel";
-import SchemaPanel from "./components/SchemaPanel";
-import ErrorPanel from "./components/ErrorPanel";
-import FormPanel from "./components/FormPanel";
-import "./App.css";
+import {useMemo, useState} from 'react';
+import Sidebar from './components/Sidebar';
+import EditorPanel from './components/EditorPanel';
+import SchemaPanel from './components/SchemaPanel';
+import ErrorPanel from './components/ErrorPanel';
+import FormPanel from './components/FormPanel';
+import './App.css';
 
-import { safeJsonParse } from "./lib/json";
-import { buildErrors } from "./lib/errors";
-import { useJsonInstances } from "./state/JsonInstances";
-import { useCompileFlow } from "./state/useCompileFlow";
-import { useTheme } from "./state/useTheme";
+import {safeJsonParse} from './lib/json';
+import {buildErrors} from './lib/errors';
+import {useJsonInstances} from './state/JsonInstances';
+import {useCompileFlow} from './state/useCompileFlow';
+import {useTheme} from './state/useTheme';
 
 export default function App() {
   const instances = useJsonInstances();
@@ -19,8 +19,8 @@ export default function App() {
   const [theme, setTheme] = useTheme();
 
   const instanceParse = useMemo(
-    () => safeJsonParse(instances.selected?.jsonText ?? "{}"),
-    [instances.selected?.jsonText]
+    () => safeJsonParse(instances.selected?.jsonText ?? '{}'),
+    [instances.selected?.jsonText],
   );
 
   const errors = useMemo(() => {
@@ -40,15 +40,22 @@ export default function App() {
         <button
           type="button"
           role="switch"
-          aria-checked={theme === "dark"}
+          aria-checked={theme === 'dark'}
           aria-label="Dark mode"
-          title={theme === "dark" ? "Dark mode on (click for light)" : "Light mode (click for dark)"}
+          title={
+            theme === 'dark'
+              ? 'Dark mode on (click for light)'
+              : 'Light mode (click for dark)'
+          }
           className="themeSwitch"
-          onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-        >
+          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
           <span className="themeSwitchTrack">
-            <span className="themeSwitchIcon themeSwitchSun" aria-hidden>☀️</span>
-            <span className="themeSwitchIcon themeSwitchMoon" aria-hidden>🌙</span>
+            <span className="themeSwitchIcon themeSwitchSun" aria-hidden>
+              ☀️
+            </span>
+            <span className="themeSwitchIcon themeSwitchMoon" aria-hidden>
+              🌙
+            </span>
             <span className="themeSwitchThumb" />
           </span>
         </button>
@@ -88,12 +95,11 @@ export default function App() {
         onUploadFile={instances.uploadJsonFile}
         onRename={instances.renameInstance}
         onChangeJsonText={instances.updateInstanceJsonText}
-        theme={theme}
-      >
+        theme={theme}>
         <FormPanel
           schemaText={compileFlow.schemaText}
           selectedInstanceId={instances.selected?.id ?? null}
-          selectedInstanceJsonText={instances.selected?.jsonText ?? ""}
+          selectedInstanceJsonText={instances.selected?.jsonText ?? ''}
           onChangeInstanceJsonText={instances.updateInstanceJsonText}
         />
       </Sidebar>
