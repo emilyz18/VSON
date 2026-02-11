@@ -253,6 +253,13 @@ textarea {
   height: 180px;
 }
 
+.topRightControls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+
 .panel {
   background: var(--panel);
   border: 1px solid var(--border);
@@ -541,3 +548,248 @@ textarea {
 .sidebar form button[type="submit"] {
   font-size: 14px;
 }
+
+.instructionsBtn {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 12px;
+}
+
+
+
+
+/* Floating tutorial window */
+.tutorialWindow {
+  position: fixed;
+  z-index: 250;
+
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.30);
+
+  display: flex;
+  flex-direction: column;
+
+  resize: both;
+  overflow: hidden;
+
+  min-width: 320px;
+  min-height: 340px;
+
+  /* Hard caps: prevents growing beyond the viewport */
+  max-width: 100vw;
+  max-height: 100vh;
+}
+
+
+/* Header used for dragging */
+/* Header stays visible while the body scrolls */
+.tutorialHeader {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+
+  cursor: grab;
+  user-select: none;
+  background: linear-gradient(to bottom, #1b2030, #161a22);
+
+}
+
+[data-theme="light"] .tutorialHeader {
+  background: linear-gradient(to bottom, #f8f9fa, #ffffff);
+}
+
+.tutorialBody {
+  flex: 1;
+  overflow: auto;
+  padding: 12px 14px;
+}
+
+
+.tutorialHeader:active {
+  cursor: grabbing;
+}
+
+.tutorialTitle {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.tutorialClose {
+  border-radius: 8px;
+  padding: 4px 10px;
+  line-height: 1;
+}
+
+/* markdown styling */
+.tutorialMarkdown {
+  max-width: 980px;
+  color: var(--text);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.tutorialMarkdown h1,
+.tutorialMarkdown h2,
+.tutorialMarkdown h3,
+.tutorialMarkdown h4 {
+  font-weight: 600;
+  line-height: 1.25;
+  margin: 18px 0 10px;
+}
+
+.tutorialMarkdown h1 {
+  font-size: 22px;
+  margin-top: 6px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tutorialMarkdown h2 {
+  font-size: 18px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tutorialMarkdown h3 {
+  font-size: 15.5px;
+}
+
+.tutorialMarkdown h4 {
+  font-size: 14px;
+  color: var(--header);
+}
+
+.tutorialMarkdown p {
+  margin: 10px 0;
+}
+
+.tutorialMarkdown a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.tutorialMarkdown a:hover {
+  text-decoration: underline;
+}
+
+.tutorialMarkdown ul,
+.tutorialMarkdown ol {
+  margin: 10px 0 10px 22px;
+  padding: 0;
+}
+
+.tutorialMarkdown li {
+  margin: 6px 0;
+}
+
+.tutorialMarkdown li > ul,
+.tutorialMarkdown li > ol {
+  margin-top: 6px;
+}
+
+.tutorialMarkdown hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 16px 0;
+}
+
+.tutorialMarkdown blockquote {
+  margin: 12px 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--header);
+}
+
+[data-theme="light"] .tutorialMarkdown blockquote {
+  background: rgba(0, 0, 0, 0.03);
+}
+
+.tutorialMarkdown table {
+  width: 90%;
+  border-collapse: collapse;
+  margin: 12px 0;
+  font-size: 13px;
+}
+
+.tutorialMarkdown th,
+.tutorialMarkdown td {
+  border: 1px solid var(--border);
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.tutorialMarkdown th {
+  background: rgba(255, 255, 255, 0.04);
+  font-weight: 600;
+}
+
+[data-theme="light"] .tutorialMarkdown th {
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.tutorialMarkdown tr:nth-child(even) td {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+[data-theme="light"] .tutorialMarkdown tr:nth-child(even) td {
+  background: rgba(0, 0, 0, 0.02);
+}
+
+/* inline code */
+.tutorialMarkdown :not(pre) > code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--text);
+}
+
+/* code blocks */
+.tutorialMarkdown pre {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  overflow: auto;
+  background: #0c1020;
+}
+
+[data-theme="light"] .tutorialMarkdown pre {
+  background: #f6f8fa;
+}
+
+.tutorialMarkdown pre code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.tutorialMarkdown img {
+  max-width: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
+.tutorialMarkdown input[type="checkbox"] {
+  transform: translateY(1px);
+  margin-right: 8px;
+}
+
