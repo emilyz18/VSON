@@ -55,24 +55,57 @@ add(User, "age", integer);
 
 Conditional blocks allow mutations to be applied only when certain conditions are met.
 
-Nested if blocks are supported.
+Nested if blocks are also supported.
 
 ### Syntax
 ```
 if (has(SchemaName, "fieldName")) {
-  // mutable operations
+    ...
 }
 ```
+*Note: The field name must be encapsulated by quotation marks.*
 ### Example
 
 ```
 schema User {
   name: string;
-  age: integer;
 }
 
 if (has(User, "name")) {
-  add(User, "requiredField", string);
+  add(User, "age", integer);
 }
 
+```
+
+### Logical Expressions
+- `&&`  AND
+- `||`  OR
+- `!`   Negation
+
+#### Example
+
+```
+schema User {
+  view: boolean
+}
+
+if (has(User, "view") && !has(User, "edit")) {
+  add(User, "readOnly", boolean);
+}
+```
+
+## Composition
+
+Compose fields of existing schemas into new schemas (not self-referential).
+
+### Example
+```
+schema User {
+    name: integer;
+    age: integer;
+}
+
+schema Manager {
+    role: User;
+}
 ```
