@@ -33,8 +33,10 @@ pnpm compile:default  # Compile input/user.vson → output/schema.json
 
 ```
 src/
-├── index.ts                # Entry point, compile() function, CLI runner
+├── index.ts                # Entry point, CLI runner
 ├── cli.ts                  # CLI argument parsing and help text
+├── compiler.ts             # compile() and tryCompile() functions
+├── server.ts               # HTTP backend for the validation UI
 │
 ├── grammars/               # ANTLR grammar definitions
 │   ├── VSONLexer.g4        # Token definitions
@@ -46,6 +48,7 @@ src/
 │
 ├── parser/
 │   ├── parser.ts           # parse(), parseToCST(), Parser class
+│   ├── util.ts             # Parser utilities (error context paths)
 │   ├── VSONParser.ts       # ANTLR-generated TypeScript (do not edit)
 │   ├── VSONParserListener.ts   # ANTLR-generated listener (do not edit)
 │   └── VSONParserVisitor.ts    # ANTLR-generated visitor (do not edit)
@@ -53,6 +56,10 @@ src/
 ├── ast/
 │   ├── ast.ts              # AST node interfaces + type guards
 │   └── visitor.ts          # Visitor pattern base class
+│
+├── errors/
+│   ├── context.ts          # ErrorContext — structured error collection
+│   └── listener.ts         # ANTLR ErrorListener with line/column info
 │
 ├── evaluator/
 │   ├── evaluator.ts        # Evaluator class, EvaluationContext
@@ -62,6 +69,8 @@ src/
 │
 └── builtin/
     └── builtin.ts          # Built-in type → JSON Schema mappings
+
+ui/                         # React validation UI (Vite + TypeScript)
 
 tests/
 ├── lexer.test.ts           # Token output tests
@@ -77,8 +86,8 @@ tests/
 The compiler turns `.vson` source into JSON Schema in four stages:
 
 1. **Lexing** — character stream → tokens (VSONLexer)
-2. **Parsing** — tokens → CST → AST (VSONParser, `buildAST()`)
-3. **Evaluation** — AST → evaluation context (EvaluationVisitor: schema declarations, field declarations with optional/array types, mutate statements; `resolveType()` handles builtins and arrays)
+2. **Parsing** — tokens → CST → AST (VSONParser, `buildAST()`). Custom `ErrorListener` reports syntax errors with line/column info.
+3. **Evaluation** — AST → evaluation context (EvaluationVisitor: schema declarations, field declarations, mutate statements, conditionals with `has()` / `&&` / `||` / `!`)
 4. **Generation** — context → JSON Schema Draft 2020-12 (Generator)
 
 Diagram: [`pipeline.mmd`](pipeline.mmd) (Mermaid). Rendered: ![Pipeline](pipeline.png)
@@ -93,16 +102,22 @@ Diagram: [`pipeline.mmd`](pipeline.mmd) (Mermaid). Rendered: ![Pipeline](pipelin
 schema User {
   name: string;
   age: integer;
-  shouldBeGone: boolean;
-  notRequired: boolean @optional;
+  toBeRemoved: boolean @optional;
 }
 
-add(User, "friends", string[]);
-remove(User, "shouldBeGone");
-addOptional(User, "recentPurchases", float[]);
+if (has(User, "name") || has(User, "missingField")) {
+  add(User, "requiredField", boolean);
+
+  if (!has(User, "missingField")) {
+    addOptional(User, "missingField", integer);
+  }
+
+  addOptional(User, "optionalField", string);
+  remove(User, "toBeRemoved");
+}
 ```
 
-**Built-in types** (`src/builtin/builtin.ts`): `string`, `integer`, `float`, `number`, `boolean` → JSON Schema types. Any built-in type can be used as an **array** with `Type[]` (e.g. `string[]`, `integer[]`). Fields can be marked **inline optional** with `@optional`. Mutable statements (`add`, `addOptional`, `remove`) run after the schema declaration and modify the schema state.
+**Built-in types**: `string`, `integer`, `float`, `number`, `boolean` → JSON Schema types. Any built-in type can be used as an **array** with `Type[]` (e.g. `string[]`, `integer[]`). Fields can be marked **inline optional** with `@optional`. Mutable statements (`add`, `addOptional`, `remove`) modify the schema after declaration. **Conditionals** (`if`) use `has(Schema, "field")` with logical operators (`&&`, `||`, `!`) and support nesting.
 
 ---
 
@@ -156,13 +171,19 @@ Input (matches `input/user.vson`):
 schema User {
   name: string;
   age: integer;
-  shouldBeGone: boolean;
-  notRequired: boolean @optional;
+  toBeRemoved: boolean @optional;
 }
 
-add(User, "friends", string[]);
-remove(User, "shouldBeGone");
-addOptional(User, "recentPurchases", float[]);
+if (has(User, "name") || has(User, "missingField")) {
+  add(User, "requiredField", boolean);
+
+  if (!has(User, "missingField")) {
+    addOptional(User, "missingField", integer);
+  }
+
+  addOptional(User, "optionalField", string);
+  remove(User, "toBeRemoved");
+}
 ```
 
 Output (`output/schema.json`):
@@ -174,11 +195,11 @@ Output (`output/schema.json`):
   "properties": {
     "name": {"type": "string"},
     "age": {"type": "integer"},
-    "notRequired": {"type": "boolean"},
-    "friends": {"type": "array", "items": {"type": "string"}},
-    "recentPurchases": {"type": "array", "items": {"type": "number"}}
+    "requiredField": {"type": "boolean"},
+    "missingField": {"type": "integer"},
+    "optionalField": {"type": "string"}
   },
-  "required": ["name", "age", "friends"]
+  "required": ["name", "age", "requiredField"]
 }
 ```
 
@@ -241,7 +262,6 @@ Output (`output/schema.json`):
 - Only one schema per file (multiple schemas may be output; single schema per file is the current convention)
 - No nested objects
 - No schema references/imports
-- Top-level conditionals (e.g. `if (flag) { ... }`) are in the AST but not yet wired to generation
 
 ---
 
@@ -250,6 +270,9 @@ Output (`output/schema.json`):
 - [x] Inline optional fields (`field: type @optional`)
 - [x] Mutable state operations (`add`, `addOptional`, `remove`)
 - [x] Array types (`tags: string[]`, `float[]`, etc.)
+- [x] Conditionals with `has()`, `&&`, `||`, `!` (including nesting)
+- [x] Custom error reporting with line/column info
+- [x] Validation UI with live editing
 - [ ] Nested objects
 - [ ] Schema Composition (`address: Address`)
 - [ ] Ajv validation integration
