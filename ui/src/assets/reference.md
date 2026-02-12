@@ -1,3 +1,7 @@
+> **VSON** - Validation Schema Objects in Notation <br/>
+> A DSL that compiles to JSON Schema Draft 2020-12
+---
+
 ## Types
 
 ### Scalars
@@ -81,6 +85,9 @@ if (has(User, "name")) {
 - `&&`  AND
 - `||`  OR
 - `!`   Negation
+
+*Note: Only two expressions can be joined by `&&` or `||`*
+
 
 #### Example
 
