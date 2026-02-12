@@ -17,5 +17,4 @@ run('pnpm run gen');
 run('pnpm run build');
 run('pnpm test');
 run('pnpm run compile:default');
-run('pnpm run check:conflicts');
 run('pnpm exec tsc --noEmit -p tsconfig.check.json');

@@ -26,6 +26,8 @@ flowchart TB
         L["visitSchemaDeclaration()"]
         M["visitFieldDeclaration()<br/>(optional, array)"]
         N["visitMutateStatement()"]
+        N2["visitTopLevelIfStatement()"]
+        N3["evaluateCondition()<br/>(has, &&, ||, !)"]
         O["resolveType()<br/>(builtin + array)"]
         P["EvaluationContext<br/>{schemas: SchemaState[]}"]
     end
@@ -55,9 +57,13 @@ flowchart TB
     J --> K
     K --> L
     K --> N
+    K --> N2
     L --> M
     M --> O
     N --> O
+    N2 --> N3
+    N3 -->|"condition true"| N
+    N3 -->|"condition true"| N2
     O --> P
 
     %% Generation flow
@@ -76,5 +82,5 @@ flowchart TB
     class A,T inputOutput
     class B,C,D lexing
     class E,F,G,H parsing
-    class I,J,K,L,M,N,O,P evaluation
+    class I,J,K,L,M,N,N2,N3,O,P evaluation
     class Q,R,S generation
