@@ -12,7 +12,7 @@
   "dependencies": {
     "@codemirror/lang-javascript": "^6.2.4",
     "@codemirror/lang-json": "^6.0.2",
-    "@rjsf/core": "^6.2.5",
+    "@rjsf/react-bootstrap": "^6.2.5",
     "@rjsf/utils": "^6.2.5",
     "@rjsf/validator-ajv8": "^6.2.5",
     "@uiw/react-codemirror": "^4.25.4",

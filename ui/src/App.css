@@ -439,83 +439,6 @@ textarea {
   overflow: auto;
 }
 
-.rjsf {
-  font-size: 14px;
-  border: 0px solid var(--border);
-  padding:0px;
-  margin:0px;
-}
-
-
-.rjsf fieldset {
-  border: 1px solid var(--border);
-}
-
-.rjsf label,
-.rjsf .control-label {
-  
-  color: var(--muted);
-}
-
-.rjsf .form-control {
-  width: 100%;
-}
-
-.rjsf input,
-.rjsf textarea,
-.rjsf select {
-  background: var(--border);
-  color: var(--text);
-}
-
-.rjsf .help-block,
-.rjsf .field-description {
-  color: var(--muted);
-  font-size: 12px;
-  margin-top: 6px;
-}
-
-.rjsf .has-error .control-label,
-.rjsf .has-error .help-block,
-.formBody .rjsf .has-error .checkbox label,
-.rjsf .has-error .error-detail {
-  color: var(--danger);
-}
-
-.rjsf .error-detail,
-.rjsf .error-text {
-  margin: 6px 0 0;
-  color: var(--danger);
-  font-size: 12px;
-}
-
-.rjsf .btn {
-  background: var(--panel-2);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 6px 12px;
-}
-
-.rjsf .btn:hover {
-  background: #23283a;
-}
-
-[data-theme="light"] .rjsf .btn:hover {
-  background: #d1d5db;
-}
-
-.rjsf .btn {
-  /* display: none; */
-  background-color: var(--border);
-  width: 100%;
-  border: 1px solid var(--accent);
-  border-radius: 0px;
-  margin-top: 10px;
-  margin-bottom:10px;
-}
-
-
 .sidebarChildren {
   flex: 1;
   min-height: 30%;
@@ -793,3 +716,75 @@ textarea {
   margin-right: 8px;
 }
 
+.formPanelRjsf .rjsf-field-array h5 {
+  margin: 0;
+  font-size: 14px; 
+  font-weight: 600;
+}
+
+.formPanelRjsf .rjsf-field-array .mb-2.d-flex.align-items-center.row {
+  display: flex ;
+  align-items: center;;
+}
+
+.formPanelRjsf .btn-primary {
+  border-color: var(--text);
+  margin-top: 10px;
+
+}
+
+.formPanelRjsf .btn-danger {
+  border-color: var(--text) ;
+  border-radius: 0;
+}
+
+.formPanelRjsf .btn.btn-light {
+  border-color: var(--text);
+  border-radius: 0;
+}
+
+.formPanelRjsf .btn.btn-light:disabled {
+  filter: grayscale(100%);
+  border-radius: 0;
+}
+
+
+.formPanelRjsf [id$="__error"],
+.formPanelRjsf [id$="__errors"] {
+  color: var(--danger);
+}
+
+.formPanelRjsf .invalid-feedback,
+.formPanelRjsf [id$="__error"] {
+  margin-top: 4px ;
+  margin-bottom: 4px ;
+}
+
+.formPanelRjsf button[type="submit"] {
+  background-color: var(--border);
+  width: 100%;
+  border: 1px solid var(--accent);
+  border-radius: 0px;
+  margin-top: 10px;
+  margin-bottom:10px;
+}
+
+.formPanelRjsf form.rjsf > .rjsf-field.rjsf-field-object {
+  border: 1px solid var(--border);
+  background: var(--panel);
+  border-radius: 0px;
+  padding: 12px;
+  margin-bottom: 12px; 
+}
+
+.formPanelRjsf form.rjsf {
+  font-size: 14px;
+}
+
+.formPanelRjsf .rjsf-field {
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
