@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import Form from "@rjsf/core";
 import { customizeValidator } from "@rjsf/validator-ajv8";
 import Ajv2020 from "ajv/dist/2020";
 import CodeMirror from "@uiw/react-codemirror";
 import { json } from "@codemirror/lang-json";
 import type { Theme } from "../state/useTheme";
+import Form from "@rjsf/react-bootstrap";
+
 
 type Props = {
   schemaText: string;
@@ -122,29 +123,30 @@ useEffect(() => {
           Instance JSON is invalid. Form changes will replace it with valid JSON.
         </div>
       ) : null}
-
-      <Form
-        schema={schema}
-        uiSchema={uiSchema}
-        validator={validator2020}
-        formData={formData}
-        liveValidate={true}
-        noHtml5Validate={true}
-        showErrorList={false}
-        onChange={(e) => {
-          writeMergedToInstance(e.formData);
-          if (validation.hasRun) {
-            setValidation({ hasRun: true, errors: normalizeErrors(e.errors ?? []),});
+      <div className="formPanelRjsf">
+        <Form
+          schema={schema}
+          uiSchema={uiSchema}
+          validator={validator2020}
+          formData={formData}
+          liveValidate={true}
+          noHtml5Validate={true}
+          showErrorList={false}
+          onChange={(e) => {
+            writeMergedToInstance(e.formData);
+            if (validation.hasRun) {
+              setValidation({ hasRun: true, errors: normalizeErrors(e.errors ?? []),});
+            }
+          }}
+          onError={(errors) =>
+            setValidation({ hasRun: true, errors: normalizeErrors(errors ?? []) })
           }
-        }}
-        onError={(errors) =>
-          setValidation({ hasRun: true, errors: normalizeErrors(errors ?? []) })
-        }
-        onSubmit={(e) => {
-          writeMergedToInstance(e.formData);
-          setValidation({ hasRun: true, errors: [] });
-        }}
-      />
+          onSubmit={(e) => {
+            writeMergedToInstance(e.formData);
+            setValidation({ hasRun: true, errors: [] });
+          }}
+        />
+      </div>
 
 
       <div className="panel validationErrors">
