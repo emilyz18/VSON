@@ -1,17 +1,16 @@
 schema User {
-  name: integer;
+  name: string;
   age: integer;
-  toBeRemoved: boolean;
+  toBeRemoved: boolean @optional;
 }
 
 if (has(User, "name") || has(User, "missingField")) {
-  add(User, "requiredField", string);
+  add(User, "requiredField", boolean);
 
   if (!has(User, "missingField")) {
-    if (has(User, "age")) {
-        add(User, "missingField", integer);
-    }
+    addOptional(User, "missingField", integer);
   }
+
   addOptional(User, "optionalField", string);
   remove(User, "toBeRemoved");
 

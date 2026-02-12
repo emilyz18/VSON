@@ -7,11 +7,11 @@ import FormPanel from "./components/FormPanel";
 import TutorialWindow from "./components/TutorialWindow";
 import "./App.css";
 
-import { safeJsonParse } from "./lib/json";
-import { buildErrors } from "./lib/errors";
-import { useJsonInstances } from "./state/JsonInstances";
-import { useCompileFlow } from "./state/useCompileFlow";
-import { useTheme } from "./state/useTheme";
+import {safeJsonParse} from './lib/json';
+import {buildErrors} from './lib/errors';
+import {useJsonInstances} from './state/JsonInstances';
+import {useCompileFlow} from './state/useCompileFlow';
+import {useTheme} from './state/useTheme';
 
 export default function App() {
   const instances = useJsonInstances();
@@ -24,8 +24,8 @@ export default function App() {
   const [maxHeight, setMaxHeight] = useState("50vh");
 
   const instanceParse = useMemo(
-    () => safeJsonParse(instances.selected?.jsonText ?? "{}"),
-    [instances.selected?.jsonText]
+    () => safeJsonParse(instances.selected?.jsonText ?? '{}'),
+    [instances.selected?.jsonText],
   );
 
   const errors = useMemo(() => {
@@ -139,12 +139,11 @@ export default function App() {
         onUploadFile={instances.uploadJsonFile}
         onRename={instances.renameInstance}
         onChangeJsonText={instances.updateInstanceJsonText}
-        theme={theme}
-      >
+        theme={theme}>
         <FormPanel
           schemaText={compileFlow.schemaText}
           selectedInstanceId={instances.selected?.id ?? null}
-          selectedInstanceJsonText={instances.selected?.jsonText ?? ""}
+          selectedInstanceJsonText={instances.selected?.jsonText ?? ''}
           onChangeInstanceJsonText={instances.updateInstanceJsonText}
           theme={theme}
           maxHeight={maxHeight}
