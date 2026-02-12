@@ -10,6 +10,7 @@ type Props = {
   isCompiling: boolean;
   canCompile: boolean;
   theme: Theme;
+  maxHeight: string;
 };
 
 export default function EditorPanel({
@@ -20,6 +21,7 @@ export default function EditorPanel({
   isCompiling,
   canCompile,
   theme,
+  maxHeight,
 }: Props) {
   let badgeText = "compiled";
   let badgeClass = "badge ok";
@@ -54,6 +56,7 @@ export default function EditorPanel({
           theme={theme}
           extensions={[javascript({ jsx: true })]}
           onChange={(value) => onChange(value)}
+          minHeight={parseFloat(maxHeight) < 50 ? "50vh" : maxHeight}
           basicSetup={{
             lineNumbers: true,
             autocompletion: false,

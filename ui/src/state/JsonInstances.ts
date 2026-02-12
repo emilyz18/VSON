@@ -6,10 +6,12 @@ function newId() {
 }
 
 export function useJsonInstances() {
+  const initialId = useMemo(() => newId(), []);
+
   const [instances, setInstances] = useState<InstanceItem[]>([
-    { id: newId(), name: "json-1", jsonText: "{\n\n}" },
+    { id: initialId, name: "json-1", jsonText: "{\n\n}" },
   ]);
-  const [selectedId, setSelectedId] = useState<string>(instances[0]?.id ?? "");
+  const [selectedId, setSelectedId] = useState<string>(initialId);
 
   const selected = useMemo(
     () => instances.find((x) => x.id === selectedId) ?? null,
@@ -17,13 +19,15 @@ export function useJsonInstances() {
   );
 
   const createInstance = useCallback(() => {
-    setInstances((prev) => {
-      const n = prev.length + 1;
-      const item: InstanceItem = { id: newId(), name: `json-${n}`, jsonText: "{\n\n}" };
-      setSelectedId(item.id);
-      return [item, ...prev];
-    });
-  }, []);
+    const item: InstanceItem = {
+      id: newId(),
+      name: `json-${instances.length + 1}`,
+      jsonText: "{\n\n}",
+    };
+
+    setInstances((prev) => [item, ...prev]);
+    setSelectedId(item.id);
+  }, [instances.length]);
 
   const uploadJsonFile = useCallback(async (file: File) => {
     const text = await file.text();
@@ -37,7 +41,13 @@ export function useJsonInstances() {
   }, []);
 
   const updateInstanceJsonText = useCallback((id: string, jsonText: string) => {
-    setInstances((prev) => prev.map((x) => (x.id === id ? { ...x, jsonText } : x)));
+    setInstances((prev) =>
+      prev.map((x) => {
+        if (x.id !== id) return x;
+        if (x.jsonText === jsonText) return x;
+        return { ...x, jsonText };
+      })
+    );
   }, []);
 
   return {
