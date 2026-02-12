@@ -16,7 +16,7 @@ import {getBuiltinType, isBuiltinType} from '../builtin/builtin.js';
 
 /**
  * Visitor that evaluates the AST and builds an EvaluationContext.
- * EvaluationContext is essential data container for generating JSON Schema.
+ * EvaluationContext is an essential data container for generating JSON Schema.
  *
  * Class created to separates the traversal logic from the evaluation logic,
  * making it easier to add new operations (type checking, validation, etc.)
@@ -98,9 +98,15 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
 
       case 'LogicalExpression':
         if (expr.operator === '&&') {
-          return this.evaluateCondition(expr.left) && this.evaluateCondition(expr.right);
+          return (
+            this.evaluateCondition(expr.left) &&
+            this.evaluateCondition(expr.right)
+          );
         } else {
-          return this.evaluateCondition(expr.left) || this.evaluateCondition(expr.right);
+          return (
+            this.evaluateCondition(expr.left) ||
+            this.evaluateCondition(expr.right)
+          );
         }
 
       // TODO: support LiteralExpression, ComparisonExpression if needed
@@ -112,7 +118,10 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
   private evaluateHasCall(expr: HasCallExpression): boolean {
     const schemaState = this.context.schemas[expr.schemaName];
     if (!schemaState) return false;
-    return Object.prototype.hasOwnProperty.call(schemaState.properties, expr.fieldName);
+    return Object.prototype.hasOwnProperty.call(
+      schemaState.properties,
+      expr.fieldName,
+    );
   }
 
   override visitSchemaDeclaration(node: SchemaDeclaration): void {
@@ -174,7 +183,7 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
     // Support any array from current base types
     const baseType = getBuiltinType(typeName);
     if (typeExpr.isArray) {
-      // currnetly JavaScript object literal -> later JSON.stringify() to JSON Schema
+      // currently JavaScript object literal -> later JSON.stringify() to JSON Schema
       return {type: 'array', items: baseType};
     }
 
