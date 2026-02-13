@@ -478,3 +478,55 @@ if (has(User, "name") | has(User, "missingField")) {
 ### Post-Study Comments
 
 - Errors could be more consistent (line numbers not always there).
+
+# Check-In 5
+
+## Status of User Study
+
+Both user studies have been completed. Overall, the studies went smoothly — users were able to pick up VSON's syntax and complete tasks with minimal guidance, especially with the UI and reference tab we built based on feedback from the first user study.
+
+### Key Findings
+
+- **Schema field name flexibility:** Users expected support for underscores and other common identifier patterns (e.g., `course_name`), which our language did not yet handle. This is a high-priority fix.
+- **Error handling clarity:** Error messages were inconsistent — some lacked line numbers, some were vague about the actual issue (e.g., missing semicolons), and silent failures occurred for missing identifiers. Users found errors more difficult to resolve when line numbers were absent.
+- **Overall usability:** Despite the above issues, users found the DSL intuitive, particularly those familiar with JSON or database schema languages. The two-windowed UI with the reference tab significantly improved the onboarding experience compared to terminal-based compilation.
+
+### Key Feedback
+
+- Error messages need consistent line/column numbers across all error types.
+- Underscore support in field identifiers is essential.
+- Users questioned why mutable operations live outside schema declarations — the import use case needs to be communicated more clearly in documentation.
+- The composition feature (`Course[]` as a type inside another schema) was intuitive to users once demonstrated.
+
+## Design, Implementation, and Test Changes
+
+- After the user study, we decided to only **export the first declared schema** as `schema.json` in the output. All other declared schemas are ignored unless they are referenced inside the first schema via composition.
+- The reference guide in our UI will be updated to reflect this behavior.
+
+## Plans for Final Video
+
+### Draft Structure
+
+1. **Introduction** — Introduce VSON and our UI, walking through writing a DSL file to AJV validation (briefly show the JSON validation panel).
+2. **Rich Language Features** — Demonstrate the three rich language features: mutable state, conditionals, and composition.
+3. **Improvements from User Study 1** — Highlight changes such as the added UI and reference page.
+4. **Improvements from User Study 2** — Cover error handling improvements and field name flexibility.
+
+### Responsibilities
+
+- Kyaw will be recording the video.
+- Remaining responsibilities TBD among team members.
+
+## Planned Timeline for Remaining Days
+
+### Error Handling
+
+- Implement consistent error messages with correct line/column numbers across all components:
+  - Mutable state (mostly done — verify edge cases)
+  - Conditionals
+  - Composition
+
+### Schema Composition
+
+- Implement schema composition for VSON (final rich language feature).
+- Update the UI reference guide to document composition behavior and the single-export rule.
