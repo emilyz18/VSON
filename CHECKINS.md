@@ -344,3 +344,189 @@ The error messages are mainly for missing tokens or unsupported tokens right now
 ### End-to-End Testing
 
 - ✓ Confirmed: **No need** to test output JSON Schema using validation library like Ajv
+
+# Check-In 5
+
+# VSON User Study Notes
+
+---
+
+## Study 1
+
+### User Background
+
+All users with no prior JSON Schema experience but CPSC 210 programming skills.
+
+### Explanation of DSL to User
+
+We had built a UI for our DSL to JSON Schema conversion in a two-windowed editor with a reference tab to help introduce users to VSON's syntax and functionality. I showed the following VSON example in the context of creating a Student schema and the respective JSON Schema compile. The example included schema declaration, mutable remove after field check inside a control flow and array as primitive type.
+
+### Tasks
+
+**Initial task:** The users were given the following explanation: "Imagine you are course admin at UBC, you have a system to track course data but you need to define what fields are necessary and which fields are optional for any course data. I recommend a course at least having mandatory course name and course number. It should also have an array of student numbers to define the current people in the course's waitlist."
+
+**Mutable task + additional tasks:** Afterwards, the users were told that the schema has changed a bit. The current system assumes a waitlist as optional but sometimes, there are no waitlisted students so make the waitlist array optional. But first check if the current schema even has a "waitlist" field. Then, remove the current waitlist to replace it with an optional waitlist which is a list of student names instead of student numbers. Finally, the user was told to add a list of courses to represent a list of registered courses without manually declaring the course inside the Student schema declaration.
+
+### Task Analysis
+
+Considering the users' background, all of them were UBC students with differing majors. Although all of them had taken CPSC 210, meaning they had worked with JSON data before, they have not encountered defining a contract or JSON Schema for their JSON data before. The task was intentionally focused on modelling a domain the users were very familiar with such as defining course data. The task given to them also required use of mutable states, schema declaration, control flow, and finally schema composition.
+
+### Errors Encountered
+
+**Error 1 — Underscore in identifiers:**
+One of the users was a Statistics major and they tried to declare the identifier course name and course number as `course_name` and `course_num` respectively but the underscore was not supported in our current VSON language.
+
+```
+vson compile: error: Invalid schema declaration or statement at line 2 column 10
+Invalid schema declaration or statement at line 3 column 10
+```
+
+**Error 2 — Semicolon delimiter confusion:**
+Users recruited that were not CS majors used languages that did not use ";" as delimiter so they made some errors with semi-colons. But it was not bad enough to make the user stuck. Also, our current error handling is a bit vague or one-off line number about the misplaced semi-colon and was not very helpful in guiding the user aside from the exact line number of the error occurrence or bad statement syntax.
+
+**Error 3 — Schema composition type in `add()`:**
+Users were also confused if using `Course[]` was legal in our VSON language since we had not implemented that feature just yet. But our current error message was good and helpful in reporting to the user that Course is not currently supported as a type inside `add()` yet which was pretty good.
+
+**Silent failure — Missing identifiers:**
+For missing identifiers, our error handlers don't catch it and fails silent.
+
+### Evaluation
+
+Overall, all the users understood the task easily since they were familiar with course registrations and also easily changed the waitlist from required array of integers to optional array of string. They were also able to easily add Course's schema declaration inside a Student schema and said that it was intuitive to have `Course[]` and use it inside Student as type for the array. However, they were unsure why we support `if( has(smth) ) {}` to check the field of a schema since we can already see the schema itself declared above. I told them it was to eventually support allowing edits of schema without explicit declaration if the users imported a JSON Schema into our program. When asked if it might be helpful, they said that sounded like a more realistic and good feature for our VSON language.
+
+Using our previous user study, we decided to implement feedback for better user experience and that made it a lot easier for users to experiment and learn VSON language instead of trying to use terminal-based commands to compile the files. We expect good error messages particularly for our future feature of Schema compositions. The biggest and most important changes we should make is to allow for underscore in our field identifiers since that is a very common way of field declaration that we did not account for. Overall, our language design is simple enough to understand and use for simple use cases especially if sample code and respective JSON Schema was shown in reference. This was even more accessible due to our two-windowed editing view.
+
+### Next Steps
+
+- Error handling
+  - Missing semicolons
+  - Mutable state (should mostly be done but double check for some edge cases)
+  - Conditionals
+  - Composition
+- We still need to implement Schema composition for VSON. We decided after the user study to only "export" the first declared schema as `schema.json` in the output and ignore all the other schema declared unless they are used inside the first schema as composition feature.
+  - Update reference guide in our UI to reflect this
+
+---
+
+## Study 2
+
+### Pre-task: User Learns About the Language
+
+- User is confused about the keyword `schema` and its meaning but quickly grasped the concept after comparing the output of a JSON with the VSON.
+- Remarked on why `optional` was optional rather than being the default.
+
+### Task 1: Compile a Schema Containing All Types (Primitives and Arrays)
+
+- User completed this task quickly with no issues, only pausing to double check that they had obtained all the types available in the language.
+
+### Task 2: Modify Schema Using Mutable State Operations
+
+- User made their first error, writing the first operation inside the schema. They were able to correctly identify and fix the issue on their first try by reading the error message and double checking the reference.
+  - User asked why mutable operations were constrained to the outside of the schema declaration.
+- User made a second error, was caught off guard on why fieldnames had to be encapsulated by quotations.
+  - They identified this error quickly and fixed it.
+- The rest of the operations went smoothly.
+
+### Task 3: Combine Mutable State Operations and Conditionals (Nested If Blocks and Logical Expressions)
+
+- User was happy to find that spacing was not an issue with our language.
+- User completed the task with no issues.
+
+**Task 3 Code:**
+
+```
+schema User {
+  name: string;
+  age: integer;
+  ssn: number;
+  toBeRemoved: boolean @optional;
+}
+```
+
+### Task 4: Troubleshoot a Simple VSON with an Error
+
+- User was quickly able to interpret the error as an incorrect type.
+
+### Task 5: Troubleshoot a More Complicated VSON with Multiple Errors
+
+- User had trouble finding the first error. Looked through the inside of the if expression instead of looking at the error in the first line.
+- User quickly found the swapped fieldname and type, found the errors helpful.
+- User spent a bit of time trying to find the typo. Line number would be helpful.
+
+**Task 5 Code:**
+
+```
+schema User {
+  name: string;
+  age: integer;
+  toBeRemoved: boolean @optional;
+}
+
+if (has(User, "name") | has(User, "missingField")) {
+  add(User, "requiredField", boolean);
+  if (!has(User, "missingField")) {
+    addOptional(User, "missingField", integer);
+  }
+  addOptional(User, string, "optionalField");
+  remove(Usre, "toBeRemoved");
+  if (has(User, "toBeRemoved")) {
+    add(User, "shouldNotExist", boolean);
+  }
+}
+```
+
+### Post-Study Comments
+
+- Errors could be more consistent (line numbers not always there).
+
+# Check-In 5
+
+## Status of User Study
+
+Both user studies have been completed. Overall, the studies went smoothly — users were able to pick up VSON's syntax and complete tasks with minimal guidance, especially with the UI and reference tab we built based on feedback from the first user study.
+
+### Key Findings
+
+- **Schema field name flexibility:** Users expected support for underscores and other common identifier patterns (e.g., `course_name`), which our language did not yet handle. This is a high-priority fix.
+- **Error handling clarity:** Error messages were inconsistent — some lacked line numbers, some were vague about the actual issue (e.g., missing semicolons), and silent failures occurred for missing identifiers. Users found errors more difficult to resolve when line numbers were absent.
+- **Overall usability:** Despite the above issues, users found the DSL intuitive, particularly those familiar with JSON or database schema languages. The two-windowed UI with the reference tab significantly improved the onboarding experience compared to terminal-based compilation.
+
+### Key Feedback
+
+- Error messages need consistent line/column numbers across all error types.
+- Underscore support in field identifiers is essential.
+- Users questioned why mutable operations live outside schema declarations — the import use case needs to be communicated more clearly in documentation.
+- The composition feature (`Course[]` as a type inside another schema) was intuitive to users once demonstrated.
+
+## Design, Implementation, and Test Changes
+
+- After the user study, we decided to only **export the first declared schema** as `schema.json` in the output. All other declared schemas are ignored unless they are referenced inside the first schema via composition.
+- The reference guide in our UI will be updated to reflect this behavior.
+
+## Plans for Final Video
+
+### Draft Structure
+
+1. **Introduction** — Introduce VSON and our UI, walking through writing a DSL file to AJV validation (briefly show the JSON validation panel).
+2. **Rich Language Features** — Demonstrate the three rich language features: mutable state, conditionals, and composition.
+3. **Improvements from User Study 1** — Highlight changes such as the added UI and reference page.
+4. **Improvements from User Study 2** — Cover error handling improvements and field name flexibility.
+
+### Responsibilities
+
+- Kyaw will be recording the video.
+- Remaining responsibilities TBD among team members.
+
+## Planned Timeline for Remaining Days
+
+### Error Handling
+
+- Implement consistent error messages with correct line/column numbers across all components:
+  - Mutable state (mostly done — verify edge cases)
+  - Conditionals
+  - Composition
+
+### Schema Composition
+
+- Implement schema composition for VSON (final rich language feature).
+- Update the UI reference guide to document composition behavior and the single-export rule.
