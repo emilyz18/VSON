@@ -1,4 +1,4 @@
-> **VSON** - Validation Schema Objects in Notation <br/>
+> **VSON** - Validation Schema Objects in Notation.
 > A DSL that compiles to JSON Schema Draft 2020-12
 ---
 
@@ -19,7 +19,8 @@ Examples:
 - `integer[]`
 
 ## Fields
-Fields are **required by default**.  
+- Fields are **required by default**.  
+- Field names must start with a *lower case letter*.
 
 ### Optional Fields
 To make a field optional, add `@optional` to the field declaration.
