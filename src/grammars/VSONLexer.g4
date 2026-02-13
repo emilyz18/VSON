@@ -32,7 +32,7 @@ AND: '&&';
 OR: '||';
 
 IDENTIFIER: [A-Z][a-zA-Z]*;
-FIELD: [a-z][a-zA-Z]*;
+FIELD: [\p{Ll}] (~[ \t\r\n\\:;,\u005B\u005D(){}"'])*;
 
 ARGUMENT: [a-zA-Z][a-zA-Z]*;
 DQ_STRING_ARGUMENT: '"' (~["\\] | '\\' .)* '"';
