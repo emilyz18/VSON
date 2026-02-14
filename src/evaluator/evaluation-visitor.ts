@@ -117,7 +117,10 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
 
   private evaluateHasCall(expr: HasCallExpression): boolean {
     const schemaState = this.context.schemas[expr.schemaName];
-    if (!schemaState) return false;
+    if (!schemaState) {
+      throw new Error(`Schema ${expr.schemaName} not found`);
+    }
+    
     return Object.prototype.hasOwnProperty.call(
       schemaState.properties,
       expr.fieldName,

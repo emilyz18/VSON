@@ -23,6 +23,10 @@ export class ErrorContext {
   }
 
   getErrors(ctx: RuleContext | undefined): Errors[] {
+    if (ctx === undefined) {
+        return [];
+    }
+
     const path = getContextPath(ctx);
     return _.get(this._ctx, path, []);
   }
