@@ -54,9 +54,6 @@ export function formatErrorMessage(ctx: RuleContext | undefined, msg: string, li
   const ctxName = getContextName(ctx);
   const tokens = getErrorTokens(msg);
 
-  console.log(tokens);
-  console.log(ctxName)
-
   switch (ctxName) {
     case "ProgramContext": {
       // Handles missing brackets, parentheses, semicolons, colons
