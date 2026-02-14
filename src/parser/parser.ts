@@ -10,6 +10,9 @@ import {
   MutatestatementContext,
   ToplevelifstatementContext,
   HasConditionContext,
+  HasConditionAtomContext,
+  ArgumentContext,
+  String_argumentContext,
 } from './VSONParser.js';
 
 import type {
@@ -75,7 +78,7 @@ function parseType(typeContext: TypeContext, errorCtx: ErrorContext): TypeExpres
     typeName = typeContext.IDENTIFIER()!.text;
   } else {
     const error = errorCtx.getErrors(typeContext).find((e) => e.line === typeContext.start.line && e.column === typeContext.start.charPositionInLine + 1);
-    throw new Error(`Unknown type in field or mutable statement: '${error?.text}' at line ${error?.line} column ${error?.column}`);
+    throw new Error(`Unknown type '${error?.text}' in field or mutable statement at line ${error?.line} column ${error?.column}`);
   }
 
   return {
@@ -109,17 +112,21 @@ function extractMutateFields(
 }
 
 function parseFieldDef(fieldDef: FielddefContext, errorCtx: ErrorContext): FieldDeclaration {
+  // Check for errors in field defs (namely missing semicolons in preceding field defs)
+  const errors = errorCtx.getErrors(fieldDef);
+
+  if (errors.length > 0) {
+    let errorMsg = "";
+
+    errors.forEach((error) => {
+      errorMsg = `${errorMsg}Missing semicolon before line ${error?.line} column ${error?.column}\n`;
+    });
+
+    throw new Error(errorMsg);
+  }
+
   const fieldName = fieldDef.FIELD()?.text ?? '';
   const typeContext = fieldDef.type();
-  const hasKnownType = typeContext.STRING() ||
-                      typeContext.INTEGER() ||
-                      typeContext.FLOAT() ||
-                      typeContext.BOOLEAN() ||
-                      typeContext.IDENTIFIER()?.text !== undefined;
-
-  if (!hasKnownType) {
-    throw new Error(`Unknown type for field '${fieldName}'`);
-  }
 
   return {
     type: 'FieldDeclaration',
@@ -146,8 +153,39 @@ const mutateHandlers: {
 ];
 
 function parseMutateStatement(stmt: MutatestatementContext, errorCtx: ErrorContext): MutateStatement {
+  // Check for arg errors
+  // This is necessary as sometimes error context puts errors under TypeContext/String_argumentContext instead of specific statement contexts
+  const argErrors = errorCtx.getErrors(new TypeContext(undefined, 0)).concat(errorCtx.getErrors(new String_argumentContext(undefined, 0)));
+
+  if (argErrors.length > 0) {
+    let errorMsg = "";
+
+    argErrors.forEach((error) => {
+      const msg = error?.text === "," ? "Too many arguments" : `Invalid argument '${error?.text}'`;
+      errorMsg = `${errorMsg}${msg} at line ${error?.line} column ${error?.column}\n`;
+    });
+
+    throw new Error(errorMsg);
+  }
+
   for (const {label, getCtx, hasType} of mutateHandlers) {
     const ctx = getCtx(stmt);
+
+    // Check for arg errors
+    const argErrors = errorCtx.getErrors(ctx);
+
+    if (argErrors.length > 0) {
+      let errorMsg = "";
+
+      argErrors.forEach((error) => {
+        // Provide the offending text if we can
+        const msg = error?.text === "," ? "Too many arguments " : `Unexpected argument ${error?.text.length > 0 ? " '" + error.text + "' " : " "}`;
+        errorMsg = `${errorMsg}${msg}at line ${error?.line} column ${error?.column}\n`;
+      });
+
+      throw new Error(errorMsg);
+    }
+
     if (!ctx) continue;
 
     const {schemaName, fieldName} = extractMutateFields(ctx, label);
@@ -171,7 +209,38 @@ function parseMutateStatement(stmt: MutatestatementContext, errorCtx: ErrorConte
 
 function parseHasConditionToExpression(
   hasCond: HasConditionContext,
+  errorCtx: ErrorContext,
 ): ConditionExpression {
+  // Check for arg errors
+  // This is necessary as sometimes error context puts errors under TypeContext/String_argumentContext instead of specific statement contexts
+  const argErrors = errorCtx.getErrors(new TypeContext(undefined, 0)).concat(errorCtx.getErrors(new String_argumentContext(undefined, 0)));
+
+  if (argErrors.length > 0) {
+    let errorMsg = "";
+
+    argErrors.forEach((error) => {
+      const msg = error?.text === "," ? "Too many arguments" : `Invalid statement/argument '${error?.text}'`;
+      errorMsg = `${errorMsg}${msg} at line ${error?.line} column ${error?.column}\n`;
+    });
+
+    throw new Error(errorMsg);
+  }
+
+  // Check for errors in condition expressions (namely typos for 'has')
+  const errors = errorCtx.getErrors(new HasConditionAtomContext(undefined, 0));
+
+  if (errors.length > 0) {
+    let errorMsg = "";
+
+    errors.forEach((error) => {
+      // Provide the offending text if we can
+      const msg = error?.text === "," ? "Too many arguments " : `Invalid statement/argument${error?.text.length > 0 ? " '" + error.text + "' " : " "}`;
+      errorMsg = `${errorMsg}${msg}at line ${error?.line} column ${error?.column}\n`;
+    });
+
+    throw new Error(errorMsg);
+  }
+
   const atoms = hasCond.hasConditionAtom();
   if (atoms.length === 1) {
     // Only one hasConditionAtom, no operator
@@ -200,8 +269,8 @@ function parseHasConditionToExpression(
     const operator = opNode.text as '&&' | '||';
     const left = atoms[0];
     const right = atoms[1];
-    const leftExpr = parseHasConditionToExpression({hasConditionAtom: () => [left] } as HasConditionContext);
-    const rightExpr = parseHasConditionToExpression({hasConditionAtom: () => [right] } as HasConditionContext);
+    const leftExpr = parseHasConditionToExpression({hasConditionAtom: () => [left] } as HasConditionContext, errorCtx);
+    const rightExpr = parseHasConditionToExpression({hasConditionAtom: () => [right] } as HasConditionContext, errorCtx);
     return {
       type: 'LogicalExpression',
       operator,
@@ -214,8 +283,22 @@ function parseHasConditionToExpression(
 }
 
 function parseTopLevelIfStatement(ifCtx: ToplevelifstatementContext, errorCtx: ErrorContext): TopLevelIfStatement {
+  // Check for errors in if body
+  const errors = errorCtx.getErrors(ifCtx);
+
+  if (errors.length > 0) {
+    let errorMsg = "";
+
+    errors.forEach((error) => {
+      // Provide the offending text if we can
+      errorMsg = `${errorMsg}Invalid statement/argument${error?.text.length > 0 ? " '" + error.text + "' " : " "}at line ${error?.line} column ${error?.column}\n`;
+    });
+
+    throw new Error(errorMsg);
+  }
+
   const hasCond = ifCtx.hasCondition();
-  const condition = parseHasConditionToExpression(hasCond);
+  const condition = parseHasConditionToExpression(hasCond, errorCtx);
   const trueStatements: Statement[] = ifCtx
     .statement()
     .map((stmtCtx: any) => parseStatement(stmtCtx, errorCtx));
@@ -237,32 +320,10 @@ function parseStatement(stmtCtx: any, errorCtx: ErrorContext): Statement {
 }
 
 function buildAST(programContext: ProgramContext, errorCtx: ErrorContext): Program {
-  const genericErrors = errorCtx.getErrors(programContext);
-
-  if (genericErrors.length > 0) {
-    // Generic syntax errors
-    // Assume it is either an schema declaration or statement error
-    let errorMsg = "";
-
-    // Special case: empty program
-    if (genericErrors.find((error) => error.text === '<EOF>')) {
-      throw new Error("Program cannot be empty");
-    }
-
-    genericErrors.forEach((error) => {
-      errorMsg = `${errorMsg}Invalid schema declaration or statement at line ${error?.line} column ${error?.column}\n`;
-    });
-
-    throw new Error(errorMsg);
-  }
-
   const schemadeclContext = programContext.schemadecl()[0]; // TODO: handle multiple schemas
 
   if (!schemadeclContext) {
-    return {
-      type: 'Program',
-      statements: [],
-    };
+    throw new Error("Program cannot be empty")
   }
 
   const schemaName = schemadeclContext.IDENTIFIER()?.text ?? '';
@@ -291,6 +352,19 @@ function buildAST(programContext: ProgramContext, errorCtx: ErrorContext): Progr
       ...statements,
     ],
   };
+
+  // Check program-level syntax errors
+  const programErrors = errorCtx.getErrors(programContext);
+
+  if (programErrors.length > 0) {
+    let errorMsg = "";
+
+    programErrors.forEach((error) => {
+      errorMsg = `${errorMsg}Missing bracket, colon, semicolon or invalid statement/macro before/at line ${error?.line} column ${error?.column}\n`;
+    });
+
+    throw new Error(errorMsg);
+  }
   
   return astTree;
 }
