@@ -1,6 +1,7 @@
 import _ from 'lodash';
 import {getContextName, getContextPath} from '../parser/util';
 import {RuleContext} from 'antlr4ts';
+import { FuzzySearch } from './search';
 
 type Tokens = [string, string[]];
 
@@ -49,40 +50,50 @@ function getErrorTokens(msg: string): Tokens {
   return ["", []];
 }
 
-export function formatErrorMessage(ctx: RuleContext | undefined, msg: string, line: number, column: number): string {
+export function formatErrorMessage(ctx: RuleContext | undefined, search: FuzzySearch, msg: string, line: number, column: number): string {
   const prefix = `line ${line} column ${column}: `;
   const ctxName = getContextName(ctx);
   const tokens = getErrorTokens(msg);
-
+  
   switch (ctxName) {
     case "ProgramContext": {
       // Handles missing brackets, parentheses, semicolons, colons
-      let expected = "";
-      let received = "";
+      let message = "";
 
-      if (tokens?.[0] === "}" || tokens[1].includes("}")) {
+      if (([";", ":", "(", ")", "{"]).includes(tokens?.[0])) {
+        const expected = `'${tokens?.[0]}'`;
+        const received = tokens?.[1].map(s => `'${s}'`).join(", ");
+        message = `missing ${expected} before ${received}`;
+      } else if ((tokens?.[0] === "}" || tokens[1].includes("}")) && !(["addOptional", "add", "remove", "if"]).some(a => tokens[1].includes(a))) {
         // Special case: missing closing bracket '}' is expected
-        expected = `'}'`;
-        received = `''`;
+        // This must come after the first case
+        const expected = `'}'`;
+        const received = `''`;
+        message = `missing ${expected} before ${received}`;
       } else {
-        expected = `'${tokens?.[0]}'`;
-        received = tokens?.[1].map(s => `'${s}'`).join(", ");
+        // Special case: invalid reserved words e.g. schema, if
+        const received = `'${tokens?.[0]}'`;
+        const allExpected = tokens?.[1].filter(s => s !== "<EOF>");
+        
+        // Find most likely word
+        search.set(allExpected);
+        const expected = search.search(tokens?.[0])[0];
+
+        message = `got ${received}, did you mean ${expected}?`;
       }
 
-      return prefix + `missing ${expected} before ${received}`;
+      return prefix + message;
     }
     case "TypeContext": {
       // Handles unknown field types
-      let expected = "";
-      let received = "";
       let message = "";
 
       if (tokens?.[0] === ",") {
         // Special case: too many arguments/misordered arguments for 'add', 'addOptional'
         message = `too many arguments`;
       } else {
-        expected = [...tokens?.[1].filter(s => s !== "IDENTIFIER").map(s => `'${s}'`), "schema reference type"].join(", ");
-        received = `'${tokens?.[0]}'`;
+        const expected = [...tokens?.[1].filter(s => s !== "IDENTIFIER").map(s => `'${s}'`), "schema reference type"].join(", ");
+        const received = `'${tokens?.[0]}'`;
         message = `got unknown type ${received}, expected ${expected}`;
       }
 
@@ -109,20 +120,18 @@ export function formatErrorMessage(ctx: RuleContext | undefined, msg: string, li
       return prefix + `expected ${expected}`;
     }
     case "HasConditionAtomContext": {
-      let expected = "";
-      let received = "";
       let message = "";
 
       if (tokens?.[1].includes("has")) {
-        expected = tokens?.[1].filter(s => s === "has").map(s => `'${s}'`).join(", ");
-        received = `'${tokens?.[0]}'`;
+        const expected = tokens?.[1].filter(s => s === "has").map(s => `'${s}'`).join(", ");
+        const received = `'${tokens?.[0]}'`;
         message = `got ${received}, did you mean ${expected}?`;
       } else if (tokens?.[0] === ",") {
         // Special case: too many arguments for 'has'
         message = `too many arguments`;
       } else {
         // Special case: misordered arguments for 'has'
-        received = `'${tokens?.[0]}'`;
+        const received = `'${tokens?.[0]}'`;
         message = `got ${received}, expected schema reference type`;
       }
 
@@ -162,6 +171,8 @@ export class ErrorContext {
   _ctx: ErrorContextObject = {};
   _msg: string = ""; // The accumulated error message
 
+  _search: FuzzySearch = new FuzzySearch();
+
   _appendMessage(msg: string): string {
     this._msg = this._msg + msg + '\n';
     return this._msg;
@@ -186,7 +197,7 @@ export class ErrorContext {
 
   setErrors(ctx: RuleContext | undefined, errors: Errors[]): void {
     errors.forEach(error => {
-      this._appendMessage(formatErrorMessage(ctx, error.msg, error.line, error.column));
+      this._appendMessage(formatErrorMessage(ctx, this._search, error.msg, error.line, error.column));
     });
 
     const path = getContextPath(ctx);
@@ -194,7 +205,7 @@ export class ErrorContext {
   }
 
   addError(ctx: RuleContext | undefined, error: Errors): void {
-    this._appendMessage(formatErrorMessage(ctx, error.msg, error.line, error.column));
+    this._appendMessage(formatErrorMessage(ctx, this._search, error.msg, error.line, error.column));
 
     const path = getContextPath(ctx);
     const errors = _.get(this._ctx, path, []);

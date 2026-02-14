@@ -7,7 +7,7 @@ schema User {
 if (has(User, "name") || has(User, "missingField")) {
   add(User, "requiredField", boolean);
 
-  if (!has(User, "missingField")) {
+  if (!as(User, "missingField")) {
     addOptional(User, "missingField", integer);
   }
 
