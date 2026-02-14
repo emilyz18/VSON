@@ -54,7 +54,7 @@ export function formatErrorMessage(ctx: RuleContext | undefined, search: FuzzySe
   const prefix = `line ${line} column ${column}: `;
   const ctxName = getContextName(ctx);
   const tokens = getErrorTokens(msg);
-  
+
   switch (ctxName) {
     case "ProgramContext": {
       // Handles missing brackets, parentheses, semicolons, colons
@@ -77,7 +77,7 @@ export function formatErrorMessage(ctx: RuleContext | undefined, search: FuzzySe
         
         // Find most likely word
         search.set(allExpected);
-        const expected = search.search(tokens?.[0])[0];
+        const expected = `'${search.search(tokens?.[0])[0]}'`;
 
         message = `got ${received}, did you mean ${expected}?`;
       }
@@ -108,10 +108,14 @@ export function formatErrorMessage(ctx: RuleContext | undefined, search: FuzzySe
     }
     case "ToplevelifstatementContext": {
       // Handles mistyped 'has' statements
-      const expected = tokens?.[1].map(s => `'${s}'`).join(", ");
       const received = `'${tokens?.[0]}'`;
+      const allExpected = tokens?.[1];
+        
+      // Find most likely word
+      search.set(allExpected);
+      const expected = `'${search.search(tokens?.[0])[0]}'`;
 
-      return prefix + `got ${received}, expected ${expected}`;
+      return prefix + `got ${received}, did you mean ${expected}?`;
     }
     case "HasConditionContext": {
       // Handles mistyped logical operators
