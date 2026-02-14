@@ -10,9 +10,6 @@ import {
   MutatestatementContext,
   ToplevelifstatementContext,
   HasConditionContext,
-  HasConditionAtomContext,
-  ArgumentContext,
-  String_argumentContext,
 } from './VSONParser.js';
 
 import type {
