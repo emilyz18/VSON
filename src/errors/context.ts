@@ -17,146 +17,188 @@ type ErrorContextObject = {
   [key: string]: Errors[] | ErrorContextObject;
 };
 
-// Parses and returns relevant tokens from error context messages
+function extract(quoted?: string, unquoted?: string, group?: string): string[] {
+  if (quoted) return [quoted];
+  if (unquoted) return [unquoted];
+
+  if (group) {
+    return Array.from(
+      group.matchAll(/'([^']*)'|([^,'}\s]+)/g),
+      m => m[1] ?? m[2]
+    );
+  }
+
+  return [];
+}
+
+// Parses and returns relevant tokens from error context messages with received values first and expected values second
 // Unopinionated so callers/users must decide what to do with the tokens
 function getErrorTokens(msg: string): Tokens {
   // Assumes messages are one of:
-  // missing 'x' at 'y' -> returns [x, [y]]
+  // missing 'x' | {'x', 'z', ...} at 'y' -> returns [y, [x]] or [y, [x, z, ...]]
   // mismatched input 'x' expecting 'y' | {'y', 'z', ...} -> returns [x, [y]] or [x, [y, z, ...]]
   // extraneous input 'x' expecting 'y' | {'y', 'z', ...} -> returns [x, [y]] or [x, [y, z, ...]]
   
-  const pattern = /(?:missing|mismatched input|extraneous input)\s+'([^']*)'\s+(?:at|expecting)\s+(?:'([^']*)'|([^{}\s,]+)|\{((?:\s*(?:'[^']*'|[^,'}\s]+)\s*,?)+)\})/;
+  // const pattern = /(?:missing|mismatched input|extraneous input)\s+'([^']*)'\s+(?:at|expecting)\s+(?:'([^']*)'|([^{}\s,]+)|\{((?:\s*(?:'[^']*'|[^,'}\s]+)\s*,?)+)\})/;
+  const pattern = /(missing|mismatched input|extraneous input)\s+(?:'([^']*)'|([^{}\s,]+)|\{((?:\s*(?:'[^']*'|[^,'}\s]+)\s*,?)+)\})\s+(?:at|expecting)\s+(?:'([^']*)'|([^{}\s,]+)|\{((?:\s*(?:'[^']*'|[^,'}\s]+)\s*,?)+)\})/;
   const match = msg.match(pattern);
 
   if (!match) {
     return ["", []];
   }
 
-  // single quoted token
-  if (match[2]) return [match[1], [match[2]]];
+  const keyword = match[1];
 
-  // single unquoted token
-  if (match[3]) return [match[1], [match[3]]];
+  const left = extract(match[2], match[3], match[4]);
+  const right = extract(match[5], match[6], match[7]);
 
-  // multiple tokens inside { ... }
-  if (match[4]) {
-    const tokens = Array.from(
-      match[4].matchAll(/'([^']*)'|([^,'}\s]+)/g),
-      m => m[1] ?? m[2]
-    );
-    return [match[1], tokens];
-  }
-
-  return ["", []];
+  return keyword === "missing"
+    ? [right[0] ?? "", left]
+    : [left[0] ?? "", right];
 }
 
 export function formatErrorMessage(ctx: RuleContext | undefined, search: FuzzySearch, msg: string, line: number, column: number): string {
   const prefix = `line ${line} column ${column}: `;
   const ctxName = getContextName(ctx);
   const tokens = getErrorTokens(msg);
-
+  
   switch (ctxName) {
     case "ProgramContext": {
       // Handles missing brackets, parentheses, semicolons, colons
-      let message = "";
-
-      if (([";", ":", "(", ")", "{"]).includes(tokens?.[0])) {
-        const expected = `'${tokens?.[0]}'`;
-        const received = tokens?.[1].map(s => `'${s}'`).join(", ");
-        message = `missing ${expected} before ${received}`;
-      } else if ((tokens?.[0] === "}" || tokens[1].includes("}")) && !(["addOptional", "add", "remove", "if"]).some(a => tokens[1].includes(a))) {
-        // Special case: missing closing bracket '}' is expected
-        // This must come after the first case
-        const expected = `'}'`;
-        const received = `''`;
-        message = `missing ${expected} before ${received}`;
-      } else {
-        // Special case: invalid reserved words e.g. schema, if
+      if (tokens?.[0] === ";" && ["string", "integer", "float", "boolean", "IDENTIFIER"].some(s => tokens[1].includes(s))) {
+        // Special case: missing field type in schema declaration
+        // This must be first
         const received = `'${tokens?.[0]}'`;
-        const allExpected = tokens?.[1].filter(s => s !== "<EOF>");
+
+        return prefix + `got ${received}, expected field type`;
+      } else if ([";", ":", "(", ")", "{"].includes(tokens?.[0]) || [";", ":", "(", ")", "{"].some(s => tokens?.[1].includes(s))) {
+        // ";", ":", "(", ")", "{" are always expected, but may be in different locations
+        // Find expected and set received to be the other part
+        const expectedToken = [";", ":", "(", ")", "{"].find(p =>
+          tokens?.[0] === p ||
+          tokens?.[1]?.some(t => t.includes(p))
+        ) ?? undefined;
+
+        const receivedToken =
+          expectedToken == undefined
+            ? undefined
+            : tokens[0] === expectedToken
+              ? tokens[1]
+              : tokens[0];
         
-        // Find most likely word
+        const expected = `'${expectedToken}'`;
+        const received = Array.isArray(receivedToken) ? receivedToken.map(s => `'${s}'`).join(", ") : `'${receivedToken}'`;
+
+        return prefix + `missing ${expected} before ${received}`;
+      } else if ((tokens?.[0] === "}" || tokens[1].includes("}"))) {
+        // Special case: missing closing bracket '}'
+        // This should be after all the other punctuation characters
+        const expected = `'}'`;
+        const received = `'${tokens?.[0]}'`;
+
+        return prefix + `missing ${expected} before ${received}`;
+      } else if (["schema", "if"].some(s => tokens[1].includes(s))) {
+        // Special case: invalid reserved words e.g. schema, if
+        const allExpected = tokens?.[1].filter(s => s !== "<EOF>");
+        const received = `'${tokens?.[0]}'`;
+
+        // Find closest word to received
         search.set(allExpected);
-        const expected = `'${search.search(tokens?.[0])[0]}'`;
+        const bestExpected = search.search(received)[0];
 
-        message = `got ${received}, did you mean ${expected}?`;
+        if (bestExpected === undefined) {
+          return prefix + `got ${received}`;
+        }
+
+        return prefix + `got ${received}, did you mean '${bestExpected}'?`;
+      } else {
+        return prefix + msg;
       }
+    }
+    case "SchemadeclContext": {
+      if (tokens?.[1].includes("FIELD")) {
+        // Special case: missing field name in schema declaration
+        const expected = [...tokens?.[1].filter(s => s !== "FIELD").map(s => `'${s}'`), "field name"].join(", ");
+        const received = `'${tokens?.[0]}'`;
 
-      return prefix + message;
+        return prefix + `got ${received}, expected ${expected}`;
+      } else if (tokens?.[1].includes("IDENTIFIER")) {
+        // Special case: invalid schema name (e.g. uncapitalized)
+        const received = `'${tokens?.[0]}'`;
+
+        return prefix + `got ${received}, schema reference type must start with a capital letter and consist of letters only`;
+      } else {
+        return prefix + msg;
+      }
+      
     }
     case "TypeContext": {
       // Handles unknown field types
-      let message = "";
-
       if (tokens?.[0] === ",") {
         // Special case: too many arguments/misordered arguments for 'add', 'addOptional'
-        message = `too many arguments`;
+        return prefix + `too many arguments`;
       } else {
         const expected = [...tokens?.[1].filter(s => s !== "IDENTIFIER").map(s => `'${s}'`), "schema reference type"].join(", ");
         const received = `'${tokens?.[0]}'`;
-        message = `got unknown type ${received}, expected ${expected}`;
-      }
 
-      return prefix + message;
+        return prefix + `got unknown type ${received}, expected ${expected}`;
+      }
     }
     case "FielddefContext": {
       // Handles semicolons on non-terminal fields or mistyped @optional macro on fields
-      const expected = [`';'`, `@optional`].join(", or did you forget ")
+      const expected = tokens?.[1].map(s => `'${s}'`).join(", ");
       const received = `'${tokens?.[0]}'`;
 
-      return prefix + `got ${received}, expected ${expected}?`;
+      return prefix + `got ${received}, expected ${expected}`;
     }
     case "ToplevelifstatementContext": {
       // Handles mistyped 'has' statements
-      const received = `'${tokens?.[0]}'`;
       const allExpected = tokens?.[1];
-        
-      // Find most likely word
-      search.set(allExpected);
-      const expected = `'${search.search(tokens?.[0])[0]}'`;
+      const received = `'${tokens?.[0]}'`;
 
-      return prefix + `got ${received}, did you mean ${expected}?`;
+      // Find closest word to received
+      search.set(allExpected);
+      const bestExpected = search.search(received)[0];
+
+      if (bestExpected === undefined) {
+        return prefix + `got ${received}`;
+      }
+
+      return prefix + `got ${received}, did you mean ${bestExpected}?`;
     }
     case "HasConditionContext": {
       // Handles mistyped logical operators
       const expected = tokens?.[1].filter(s => s === "&&" || s === "||").map(s => `'${s}'`).join(", ");
-
       return prefix + `expected ${expected}`;
     }
     case "HasConditionAtomContext": {
-      let message = "";
-
       if (tokens?.[1].includes("has")) {
         const expected = tokens?.[1].filter(s => s === "has").map(s => `'${s}'`).join(", ");
         const received = `'${tokens?.[0]}'`;
-        message = `got ${received}, did you mean ${expected}?`;
+
+        return prefix + `got ${received}, did you mean ${expected}?`;
       } else if (tokens?.[0] === ",") {
         // Special case: too many arguments for 'has'
-        message = `too many arguments`;
+        return prefix + `too many arguments`;
       } else {
         // Special case: misordered arguments for 'has'
         const received = `'${tokens?.[0]}'`;
-        message = `got ${received}, expected schema reference type`;
+        return prefix + `got ${received}, expected schema reference type`;
       }
-
-      return prefix + message;
     }
     case "String_argumentContext": {
       // Handles misordered arguments for 'has/mutate' statements (expected string argument)
       const received = `'${tokens?.[0]}'`;
-      
       return prefix + `got ${received}, expected argument of type 'string'`;
     }
     case "MutateAddContext": {
       // Handles misordered arguments for 'add' statements (expected schema type)
       const received = `'${tokens?.[0]}'`;
-
       return prefix + `got ${received}, expected schema reference type`;
     }
     case "MutateAddOptionalContext": {
       // Handles misordered arguments for 'addOptional' statements (expected schema type)
       const received = `'${tokens?.[0]}'`;
-
       return prefix + `got ${received}, expected schema reference type`;
     }
     case "MutateRemoveContext": {
@@ -164,10 +206,8 @@ export function formatErrorMessage(ctx: RuleContext | undefined, search: FuzzySe
       return prefix + `too many arguments`;
     }
     default:
-      return "";
+      return prefix + msg;
   }
-
-  return "";
 }
 
 // Mapping of context names to errors
