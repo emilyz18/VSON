@@ -13,13 +13,13 @@ export class ErrorListener<T> implements ANTLRErrorListener<T> {
     msg: string,
     e: RecognitionException | undefined,
   ): void => {
-    // Matches unexpected token
-    const text = msg.match(/mismatched input '([^']+)'/)?.[1] || '';
+    const ctx = e?.context;
+    const column = charPositionInLine + 1; // Use 1-indexing
 
-    this.errorCtx.addError(e?.context, {
-      text: text,
+    this.errorCtx.addError(ctx, {
+      msg: msg,
       line: line,
-      column: charPositionInLine + 1, // Convert to 1-indexing
+      column: column,
     });
   };
 }

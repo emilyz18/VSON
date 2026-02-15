@@ -61,7 +61,7 @@ function cstFromTree(
   };
 }
 
-function parseType(typeContext: TypeContext, errorCtx: ErrorContext): TypeExpression {
+function parseType(typeContext: TypeContext): TypeExpression {
   let typeName: string;
   if (typeContext.STRING()) {
     typeName = 'string';
@@ -74,8 +74,7 @@ function parseType(typeContext: TypeContext, errorCtx: ErrorContext): TypeExpres
   } else if (typeContext.IDENTIFIER()) {
     typeName = typeContext.IDENTIFIER()!.text;
   } else {
-    const error = errorCtx.getErrors(typeContext).find((e) => e.line === typeContext.start.line && e.column === typeContext.start.charPositionInLine + 1);
-    throw new Error(`Unknown type in field or mutable statement: '${error?.text}' at line ${error?.line} column ${error?.column}`);
+    typeName = ""; // Shouldn't get here
   }
 
   return {
@@ -108,23 +107,14 @@ function extractMutateFields(
   return {schemaName, fieldName: fieldNameRaw.slice(1, -1)};
 }
 
-function parseFieldDef(fieldDef: FielddefContext, errorCtx: ErrorContext): FieldDeclaration {
+function parseFieldDef(fieldDef: FielddefContext): FieldDeclaration {
   const fieldName = fieldDef.FIELD()?.text ?? '';
   const typeContext = fieldDef.type();
-  const hasKnownType = typeContext.STRING() ||
-                      typeContext.INTEGER() ||
-                      typeContext.FLOAT() ||
-                      typeContext.BOOLEAN() ||
-                      typeContext.IDENTIFIER()?.text !== undefined;
-
-  if (!hasKnownType) {
-    throw new Error(`Unknown type for field '${fieldName}'`);
-  }
 
   return {
     type: 'FieldDeclaration',
     name: fieldName,
-    fieldType: parseType(typeContext, errorCtx),
+    fieldType: parseType(typeContext),
     optional: fieldDef.OPTIONAL() ? true : false,
   };
 }
@@ -145,9 +135,10 @@ const mutateHandlers: {
   {label: 'MutateRemove', getCtx: s => s.mutateRemove(), hasType: false},
 ];
 
-function parseMutateStatement(stmt: MutatestatementContext, errorCtx: ErrorContext): MutateStatement {
+function parseMutateStatement(stmt: MutatestatementContext): MutateStatement {
   for (const {label, getCtx, hasType} of mutateHandlers) {
     const ctx = getCtx(stmt);
+
     if (!ctx) continue;
 
     const {schemaName, fieldName} = extractMutateFields(ctx, label);
@@ -159,7 +150,7 @@ function parseMutateStatement(stmt: MutatestatementContext, errorCtx: ErrorConte
         type: label,
         schemaName,
         fieldName,
-        fieldType: parseType(typeCtx, errorCtx),
+        fieldType: parseType(typeCtx),
       } as MutateStatement;
     }
 
@@ -170,7 +161,7 @@ function parseMutateStatement(stmt: MutatestatementContext, errorCtx: ErrorConte
 }
 
 function parseHasConditionToExpression(
-  hasCond: HasConditionContext,
+  hasCond: HasConditionContext
 ): ConditionExpression {
   const atoms = hasCond.hasConditionAtom();
   if (atoms.length === 1) {
@@ -213,12 +204,12 @@ function parseHasConditionToExpression(
   }
 }
 
-function parseTopLevelIfStatement(ifCtx: ToplevelifstatementContext, errorCtx: ErrorContext): TopLevelIfStatement {
+function parseTopLevelIfStatement(ifCtx: ToplevelifstatementContext): TopLevelIfStatement {
   const hasCond = ifCtx.hasCondition();
   const condition = parseHasConditionToExpression(hasCond);
   const trueStatements: Statement[] = ifCtx
     .statement()
-    .map((stmtCtx: any) => parseStatement(stmtCtx, errorCtx));
+    .map((stmtCtx: any) => parseStatement(stmtCtx));
 
   return {
     type: 'TopLevelIfStatement',
@@ -227,55 +218,33 @@ function parseTopLevelIfStatement(ifCtx: ToplevelifstatementContext, errorCtx: E
   };
 }
 
-function parseStatement(stmtCtx: any, errorCtx: ErrorContext): Statement {
+function parseStatement(stmtCtx: any): Statement {
   if (stmtCtx.mutatestatement()) {
-    return parseMutateStatement(stmtCtx.mutatestatement(), errorCtx);
+    return parseMutateStatement(stmtCtx.mutatestatement());
   } else if (stmtCtx.toplevelifstatement()) {
-    return parseTopLevelIfStatement(stmtCtx.toplevelifstatement(), errorCtx);
+    return parseTopLevelIfStatement(stmtCtx.toplevelifstatement());
   }
   throw new Error('Unknown statement type');
 }
 
-function buildAST(programContext: ProgramContext, errorCtx: ErrorContext): Program {
-  const genericErrors = errorCtx.getErrors(programContext);
-
-  if (genericErrors.length > 0) {
-    // Generic syntax errors
-    // Assume it is either an schema declaration or statement error
-    let errorMsg = "";
-
-    // Special case: empty program
-    if (genericErrors.find((error) => error.text === '<EOF>')) {
-      throw new Error("Program cannot be empty");
-    }
-
-    genericErrors.forEach((error) => {
-      errorMsg = `${errorMsg}Invalid schema declaration or statement at line ${error?.line} column ${error?.column}\n`;
-    });
-
-    throw new Error(errorMsg);
-  }
-
+function buildAST(programContext: ProgramContext): Program {
   const schemadeclContext = programContext.schemadecl()[0]; // TODO: handle multiple schemas
 
   if (!schemadeclContext) {
-    return {
-      type: 'Program',
-      statements: [],
-    };
+    throw new Error("Program cannot be empty");
   }
 
   const schemaName = schemadeclContext.IDENTIFIER()?.text ?? '';
-  const fields = (schemadeclContext.fielddef() ?? []).map(fieldDef => parseFieldDef(fieldDef, errorCtx));
+  const fields = (schemadeclContext.fielddef() ?? []).map(fieldDef => parseFieldDef(fieldDef));
   const statements: Statement[] = [];
   for (const stmt of programContext.statement()) {
     const mutCtx = stmt.mutatestatement();
     if (mutCtx) {
-      statements.push(parseMutateStatement(mutCtx, errorCtx));
+      statements.push(parseMutateStatement(mutCtx));
     } else {
       const ifCtx = stmt.toplevelifstatement();
       if (ifCtx) {
-        statements.push(parseTopLevelIfStatement(ifCtx, errorCtx));
+        statements.push(parseTopLevelIfStatement(ifCtx));
       }
     }
   }
@@ -327,7 +296,13 @@ function createParser(source: string): {
  */
 export function parse(source: string): Program {
   const {tree, errorCtx} = createParser(source);
-  return buildAST(tree, errorCtx);
+
+  if (errorCtx.message().length > 0) {
+    // Errors in compilation
+    throw new Error(errorCtx.message());
+  }
+
+  return buildAST(tree);
 }
 
 /**
