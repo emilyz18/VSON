@@ -866,22 +866,207 @@ describe('Parser', () => {
       fieldType: {type: 'TypeExpression', typeName: 'float', isArray: true},
     });
   });
+});
 
-  test('compile() throws for unknown field type in schema', () => {
-    const source = `
-      schema User {
-        name: string;
-        ref: User;
-      }
-    `;
-    expect(() => compile(source)).toThrow(/Schema reference type .* is not yet supported/);
+describe('Parser Error Handling', () => {
+  describe('Field Level Errors', () => {
+    test('throws for missing semicolon in field definition', () => {
+      const source = `
+        schema User {
+          name: string;
+          age: integer
+          toBeRemoved: boolean @optional;
+        }
+      `;
+      expect(() => parse(source)).toThrow(/got 'toBeRemoved', expected ';'/);
+    });
+
+    test('compile() throws for unknown field type in schema', () => {
+      const source = `
+        schema User {
+          name: string;
+          ref: User;
+        }
+      `;
+      expect(() => compile(source)).toThrow(/Schema reference type .* is not yet supported/);
+    });
   });
 
-  test('compile() throws for unknown type in mutate add', () => {
-    const source = `
-      schema User { name: string; }
-      add(User, "ref", User);
-    `;
-    expect(() => compile(source)).toThrow(/Schema reference type .* is not yet supported/);
+  describe('Schema Level Errors', () => {
+    test('throws for missing opening brace in schema', () => {
+      const source = `
+        schema User
+          name: string;
+        }
+      `;
+      expect(() => parse(source)).toThrow(/missing.*'{'/i);
+    });
+
+    test('throws for missing closing brace in schema', () => {
+      const source = `
+        schema User {
+          name: string;
+      `;
+      expect(() => parse(source)).toThrow(/missing.*'}'/i);
+    });
+
+    test('throws for schema name starting with lowercase', () => {
+      const source = `
+        schema user {
+          name: string;
+        }
+      `;
+      expect(() => parse(source)).toThrow(/schema reference type must start with a capital letter/i);
+    });
+
+    test('throws for empty schema definition', () => {
+      const source = `
+        schema User {
+        }
+      `;
+      expect(() => parse(source)).toThrow(/expected.*field/i);
+    });
+
+    test('throws for missing schema keyword', () => {
+      const source = `
+        User {
+          name: string;
+        }
+      `;
+      expect(() => parse(source)).toThrow(/got.*User/i);
+    });
+
+    test('throws for empty program (no schemas)', () => {
+      const source = ``;
+      expect(() => parse(source)).toThrow(/got '<EOF>'/i);
+    });
+  });
+
+  describe('Conditional Errors', () => {
+    test('throws for missing opening parenthesis in if condition', () => {
+      const source = `
+        schema User { name: string; }
+        if has(User, "name") {
+          add(User, "age", integer);
+        }
+      `;
+      expect(() => parse(source)).toThrow(/missing.*'\('/i);
+    });
+
+    test('throws for missing closing parenthesis in if condition', () => {
+      const source = `
+        schema User { name: string; }
+        if (has(User, "name") {
+          add(User, "age", integer);
+        }
+      `;
+      expect(() => parse(source)).toThrow(/missing.*'\)'/i);
+    });
+
+    test('throws for missing opening brace in if body', () => {
+      const source = `
+        schema User { name: string; }
+        if (has(User, "name"))
+          add(User, "age", integer);
+        }
+      `;
+      expect(() => parse(source)).toThrow(/missing.*'{'/i);
+    });
+
+    test('throws for malformed has() call - missing parentheses', () => {
+      const source = `
+        schema User { name: string; }
+        if (has User, "name") {
+          add(User, "age", integer);
+        }
+      `;
+      expect(() => parse(source)).toThrow(/missing.*'\('/i);
+    });
+
+    test('throws for malformed has() call - missing comma', () => {
+      const source = `
+        schema User { name: string; }
+        if (has(User "name")) {
+          add(User, "age", integer);
+        }
+      `;
+      expect(() => parse(source)).toThrow(/missing.*','/i);
+    });
+
+    test('throws for invalid logical operator', () => {
+      const source = `
+        schema User { name: string; age: integer; }
+        if (has(User, "name") & has(User, "age")) {
+          add(User, "email", string);
+        }
+      `;
+      expect(() => parse(source)).toThrow(/expected.*'&&'.*'\|\|'/i);
+    });
+  });
+
+  describe('Mutate Statement Errors', () => {
+    test('throws for missing opening parenthesis in add statement', () => {
+      const source = `
+        schema User { name: string; }
+        add User, "age", integer);
+      `;
+      expect(() => parse(source)).toThrow(/missing.*'\('/i);
+    });
+
+    test('throws for missing closing parenthesis in add statement', () => {
+      const source = `
+        schema User { name: string; }
+        add(User, "age", integer;
+      `;
+      expect(() => parse(source)).toThrow(/missing.*'\)'/i);
+    });
+
+    test('throws for missing semicolon in add statement', () => {
+      const source = `
+        schema User { name: string; }
+        add(User, "age", integer)
+      `;
+      expect(() => parse(source)).toThrow(/missing.*';'/i);
+    });
+
+    test('throws for missing comma in add statement', () => {
+      const source = `
+        schema User { name: string; }
+        add(User "age" integer);
+      `;
+      expect(() => parse(source)).toThrow(/missing.*','/i);
+    });
+
+    test('throws for too few arguments in add statement', () => {
+      const source = `
+        schema User { name: string; }
+        add(User, "age");
+      `;
+      expect(() => parse(source)).toThrow(/expected.*type/i);
+    });
+
+    test('throws for missing schema name in remove statement', () => {
+      const source = `
+        schema User { name: string; }
+        remove(, "name");
+      `;
+      expect(() => parse(source)).toThrow(/missing.*IDENTIFIER/i);
+    });
+
+    test('throws for malformed string argument', () => {
+      const source = `
+        schema User { name: string; }
+        add(User, name, string);
+      `;
+      expect(() => parse(source)).toThrow(/expected.*argument.*string/i);
+    });
+
+    test('compile() throws for unknown type in mutate add', () => {
+      const source = `
+        schema User { name: string; }
+        add(User, "ref", User);
+      `;
+      expect(() => compile(source)).toThrow(/Schema reference type .* is not yet supported/);
+    });
   });
 });

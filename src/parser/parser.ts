@@ -235,12 +235,52 @@ function buildAST(programContext: ProgramContext): Program {
   }
 
   const schemaName = schemadeclContext.IDENTIFIER()?.text ?? '';
-  const fields = (schemadeclContext.fielddef() ?? []).map(fieldDef => parseFieldDef(fieldDef));
+  const fieldDefs = schemadeclContext.fielddef() ?? [];
+  const fields = fieldDefs.map(fieldDef => parseFieldDef(fieldDef));
+  
+  // Check for duplicate field names
+  const fieldNames = new Map<string, FielddefContext>();
+  for (let i = 0; i < fields.length; i++) {
+    const field = fields[i];
+    const fieldDef = fieldDefs[i];
+    
+    if (fieldNames.has(field.name)) {
+      const line = fieldDef.start.line;
+      const column = fieldDef.start.charPositionInLine + 1; // Convert to 1-based
+      throw new Error(`line ${line} column ${column}: Duplicate field name '${field.name}' in schema '${schemaName}'`);
+    }
+    fieldNames.set(field.name, fieldDef);
+  }
+  
+  // Create a set of existing field names for validation (initialized from fieldNames keys)
+  const existingFields = new Set(fieldNames.keys());
+  
   const statements: Statement[] = [];
   for (const stmt of programContext.statement()) {
     const mutCtx = stmt.mutatestatement();
     if (mutCtx) {
-      statements.push(parseMutateStatement(mutCtx));
+      const mutateStmt = parseMutateStatement(mutCtx);
+      
+      // Validate field references in mutate statements
+      if (mutateStmt.type === 'MutateAdd' || mutateStmt.type === 'MutateAddOptional') {
+        if (existingFields.has(mutateStmt.fieldName)) {
+          const line = mutCtx.start.line;
+          const column = mutCtx.start.charPositionInLine + 1;
+          throw new Error(`line ${line} column ${column}: Field '${mutateStmt.fieldName}' already exists in schema '${mutateStmt.schemaName}'`);
+        }
+        // Add the field to the set so subsequent operations can reference it
+        existingFields.add(mutateStmt.fieldName);
+      } else if (mutateStmt.type === 'MutateRemove') {
+        if (!existingFields.has(mutateStmt.fieldName)) {
+          const line = mutCtx.start.line;
+          const column = mutCtx.start.charPositionInLine + 1;
+          throw new Error(`line ${line} column ${column}: Field '${mutateStmt.fieldName}' not found in schema '${mutateStmt.schemaName}'`);
+        }
+        // Remove the field from the set so subsequent operations reflect the removal
+        existingFields.delete(mutateStmt.fieldName);
+      }
+      
+      statements.push(mutateStmt);
     } else {
       const ifCtx = stmt.toplevelifstatement();
       if (ifCtx) {

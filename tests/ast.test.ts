@@ -1,23 +1,7 @@
 import {parse} from '../src/parser/parser';
 import {isSchemaDeclaration} from '../src/ast/ast';
-import {compile} from '../src/index.js';
-
-describe('AST Error Handling', () => {
-  it('throws an error on unknown field type', () => {
-    const input = `
-      schema User {
-        name: mysterytype;
-      }
-    `;
-    expect(() => compile(input)).toThrow();
-  });
-});
 
 describe('AST Generation', () => {
-  it('throws an error on empty input', () => {
-    const input = '';
-    expect(() => parse(input)).toThrow();
-  });
 
   it('parses a simple schema', () => {
     const input = `
@@ -553,5 +537,37 @@ describe('AST array types and type shapes', () => {
       'boolean',
     ]);
   });
+});
 
+describe('AST Error Handling', () => {
+  describe('Schema Validation Errors', () => {
+    test('throws for duplicate field names in schema', () => {
+      const source = `
+        schema User {
+          name: string;
+          name: integer;
+        }
+      `;
+      expect(() => parse(source)).toThrow(/duplicate.*field.*name/i);
+    });
+  });
+
+  describe('Field Reference Validation', () => {
+
+    test('throws for remove statement on non-existent field', () => {
+      const source = `
+        schema User { name: string; }
+        remove(User, "nonExistentField");
+      `;
+      expect(() => parse(source)).toThrow(/field.*not.*found/i);
+    });
+
+    test('throws for adding field that already exists', () => {
+      const source = `
+        schema User { name: string; }
+        add(User, "name", integer);
+      `;
+      expect(() => parse(source)).toThrow(/field.*already.*exists/i);
+    });
+  });
 });
