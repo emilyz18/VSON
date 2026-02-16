@@ -179,6 +179,44 @@ describe('AST Generation', () => {
     });
   });
 
+  it('parses a schema with an if statement with an empty block', () => {
+    const input = `
+      schema User {
+        name: string;
+      }
+
+      if (has(User, "name")) {
+      }
+    `;
+    const ast = parse(input);
+    expect(ast).toEqual({
+      type: 'Program',
+      statements: [
+        {
+          type: 'SchemaDeclaration',
+          name: 'User',
+          fields: [
+            {
+              type: 'FieldDeclaration',
+              name: 'name',
+              fieldType: { type: 'TypeExpression', typeName: 'string', isArray: false },
+              optional: false,
+            },
+          ],
+        },
+        {
+          type: 'TopLevelIfStatement',
+          condition: {
+            type: 'HasCallExpression',
+            schemaName: 'User',
+            fieldName: 'name',
+          },
+          trueStatements: [],
+        },
+      ],
+    });
+  });
+
   it('parses a schema with a negating top-level if', () => {
     const input = `
       schema User {
