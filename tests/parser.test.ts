@@ -884,4 +884,39 @@ describe('Parser', () => {
     `;
     expect(() => compile(source)).toThrow(/Schema reference type .* is not yet supported/);
   });
+
+  test('parse() returns AST with two SchemaDeclaration nodes', () => {
+    const source = `
+      schema User {
+        name: string;
+        age: integer;
+      }
+
+      schema Course {
+        title: string;
+      }
+    `;
+    const ast = parse(source);
+
+    const schemaDecls = ast.statements.filter(isSchemaDeclaration);
+    expect(schemaDecls).toHaveLength(2);
+
+    expect(schemaDecls[0].name).toBe('User');
+    expect(schemaDecls[0].fields).toHaveLength(2);
+    expect(schemaDecls[0].fields[0]).toEqual({
+      type: 'FieldDeclaration',
+      name: 'name',
+      fieldType: {type: 'TypeExpression', typeName: 'string', isArray: false},
+      optional: false,
+    });
+
+    expect(schemaDecls[1].name).toBe('Course');
+    expect(schemaDecls[1].fields).toHaveLength(1);
+    expect(schemaDecls[1].fields[0]).toEqual({
+      type: 'FieldDeclaration',
+      name: 'title',
+      fieldType: {type: 'TypeExpression', typeName: 'string', isArray: false},
+      optional: false,
+    });
+  });
 });
