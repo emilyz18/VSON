@@ -163,4 +163,50 @@ describe('Schema Composition', () => {
       required: ['name'],
     });
   });
+
+  test('throws error for duplicate schema names', () => {
+    expect(() =>
+      compile(`
+      schema User {
+        name: string;
+      }
+      schema User {
+        age: integer;
+      }
+    `),
+    ).toThrow("Schema 'User' is already declared.");
+  });
+
+  test('throws error for duplicate field names in a schema', () => {
+    expect(() =>
+      compile(`
+      schema User {
+        name: string;
+        name: integer;
+      }
+    `),
+    ).toThrow("Duplicate field 'name' in schema 'User'.");
+  });
+
+  test('throws error when add() targets an existing field', () => {
+    expect(() =>
+      compile(`
+      schema User {
+        name: string;
+      }
+      add(User, "name", integer);
+    `),
+    ).toThrow("Field 'name' already exists in schema 'User'.");
+  });
+
+  test('throws error when remove() targets a non-existent field', () => {
+    expect(() =>
+      compile(`
+      schema User {
+        name: string;
+      }
+      remove(User, "ghost");
+    `),
+    ).toThrow("Field 'ghost' does not exist in schema 'User'.");
+  });
 });
