@@ -48,15 +48,41 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
       throw new Error(`Schema ${node.schemaName} not found`);
     }
 
+    const hasField = Object.prototype.hasOwnProperty.call(
+      schemaState.properties,
+      node.fieldName,
+    );
+
     switch (node.type) {
       case 'MutateAdd':
-        schemaState.properties[node.fieldName] = this.resolveType(node.fieldType, 'add()');
+        if (hasField) {
+          throw new Error(
+            `Field '${node.fieldName}' already exists in schema '${node.schemaName}'. Use remove() first to replace it.`,
+          );
+        }
+        schemaState.properties[node.fieldName] = this.resolveType(
+          node.fieldType,
+          'add()',
+        );
         schemaState.required.push(node.fieldName);
         break;
       case 'MutateAddOptional':
-        schemaState.properties[node.fieldName] = this.resolveType(node.fieldType, 'addOptional()');
+        if (hasField) {
+          throw new Error(
+            `Field '${node.fieldName}' already exists in schema '${node.schemaName}'. Use remove() first to replace it.`,
+          );
+        }
+        schemaState.properties[node.fieldName] = this.resolveType(
+          node.fieldType,
+          'addOptional()',
+        );
         break;
       case 'MutateRemove':
+        if (!hasField) {
+          throw new Error(
+            `Field '${node.fieldName}' does not exist in schema '${node.schemaName}'. Cannot remove a field that was not declared.`,
+          );
+        }
         delete schemaState.properties[node.fieldName];
         schemaState.required = schemaState.required.filter(
           prop => prop !== node.fieldName,
@@ -114,6 +140,12 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
   }
 
   override visitSchemaDeclaration(node: SchemaDeclaration): void {
+    if (this.context.schemas[node.name]) {
+      throw new Error(
+        `Schema '${node.name}' is already declared. Each schema must have a unique name.`,
+      );
+    }
+
     // Initialize a new schema state
     const schemaState: SchemaState = {
       name: node.name,
@@ -141,7 +173,16 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
     }
 
     // Resolve the type to JSON Schema
-    const jsonSchemaType = this.resolveType(node.fieldType, `field '${node.name}'`);
+    const jsonSchemaType = this.resolveType(
+      node.fieldType,
+      `field '${node.name}'`,
+    );
+
+    if (Object.prototype.hasOwnProperty.call(schemaState.properties, node.name)) {
+      throw new Error(
+        `Duplicate field '${node.name}' in schema '${schemaState.name}'.`,
+      );
+    }
 
     // Add to properties
     schemaState.properties[node.name] = jsonSchemaType;
@@ -193,6 +234,8 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
       );
     }
 
-    throw new Error(`Schema '${typeName}' is not declared. Declare it before use${where}.`);
+    throw new Error(
+      `Schema '${typeName}' is not declared. Declare it before use${where}.`,
+    );
   }
 }
