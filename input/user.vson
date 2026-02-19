@@ -1,20 +1,12 @@
-schema User {
-  name: string;
-  age: integer;
-  toBeRemoved: boolean @optional;
+schema Student {
+	name: string; 
+	stu_num: integer;
+	major: string;
 }
 
-if (has(User, "name") || has(User, "missingField")) {
-  add(User, "requiredField", boolean);
-
-  if (!has(User, "missingField")) {
-    addOptional(User, "missingField", integer);
-  }
-
-  addOptional(User, "optionalField", string);
-  remove(User, "toBeRemoved");
-
-  if (has(User, "toBeRemoved")) {
-    add(User, "shouldNotExist", boolean);
-  }
+schema Course {
+	course_name: string; 
+	course_num: integer;
+	instructor: string @optional;
+	waitlisted_stu: Student[] @optional;
 }
