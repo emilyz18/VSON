@@ -50,25 +50,11 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
 
     switch (node.type) {
       case 'MutateAdd':
-        const addType = this.resolveType(node.fieldType);
-        if (!addType) {
-          throw new Error(
-            `Schema reference type '${node.fieldType.typeName}' is not yet supported in add(). ` +
-              'Use built-in types: string, integer, float, boolean (or array forms like string[]).',
-          );
-        }
-        schemaState.properties[node.fieldName] = addType;
+        schemaState.properties[node.fieldName] = this.resolveType(node.fieldType, 'add()');
         schemaState.required.push(node.fieldName);
         break;
       case 'MutateAddOptional':
-        const addOptionalType = this.resolveType(node.fieldType);
-        if (!addOptionalType) {
-          throw new Error(
-            `Schema reference type '${node.fieldType.typeName}' is not yet supported in addOptional(). ` +
-              'Use built-in types: string, integer, float, boolean (or array forms like string[]).',
-          );
-        }
-        schemaState.properties[node.fieldName] = addOptionalType;
+        schemaState.properties[node.fieldName] = this.resolveType(node.fieldType, 'addOptional()');
         break;
       case 'MutateRemove':
         delete schemaState.properties[node.fieldName];
@@ -120,7 +106,7 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
     if (!schemaState) {
       throw new Error(`Schema ${expr.schemaName} not found`);
     }
-    
+
     return Object.prototype.hasOwnProperty.call(
       schemaState.properties,
       expr.fieldName,
@@ -150,19 +136,12 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
   ): void {
     if (!schemaState) {
       throw new Error(
-        'FieldDeclaration must be visited within a SchemaDeclaration context',
+        'vson semantic error: FieldDeclaration must be visited within a SchemaDeclaration context',
       );
     }
 
     // Resolve the type to JSON Schema
-    const jsonSchemaType = this.resolveType(node.fieldType);
-    if (!jsonSchemaType) {
-      const t = node.fieldType.typeName;
-      throw new Error(
-        `Schema reference type '${t}' is not yet supported in field '${node.name}'. ` +
-          'Use built-in types: string, integer, float, boolean (or array forms like string[]).',
-      );
-    }
+    const jsonSchemaType = this.resolveType(node.fieldType, `field '${node.name}'`);
 
     // Add to properties
     schemaState.properties[node.name] = jsonSchemaType;
@@ -176,20 +155,44 @@ export class EvaluationVisitor extends BaseASTVisitor<void> {
   /**
    * Resolve a type expression to its JSON Schema representation.
    */
-  private resolveType(typeExpr: TypeExpression): object | undefined {
+  private resolveType(typeExpr: TypeExpression, context?: string): object {
     const typeName = typeExpr.typeName;
+    const baseType = isBuiltinType(typeName)
+      ? getBuiltinType(typeName)!
+      : this.resolveSchemaRef(typeName, context);
 
-    if (!isBuiltinType(typeName)) {
-      return undefined;
-    }
-
-    // Support any array from current base types
-    const baseType = getBuiltinType(typeName);
     if (typeExpr.isArray) {
-      // currently JavaScript object literal -> later JSON.stringify() to JSON Schema
       return {type: 'array', items: baseType};
     }
-
     return baseType;
+  }
+
+  /**
+   * Look up a non-builtin type name as a schema reference.
+   * Returns the inline object schema, or throws with a helpful error.
+   */
+  private resolveSchemaRef(typeName: string, context?: string): object {
+    const state = this.context.schemas[typeName];
+    if (state) {
+      const inlineSchema: Record<string, unknown> = {
+        type: 'object',
+        properties: state.properties,
+      };
+      if (state.required.length > 0) {
+        inlineSchema.required = state.required;
+      }
+      return inlineSchema;
+    }
+
+    // Not found — error with hints
+    const where = context ? ` in ${context}` : '';
+    const capitalized = typeName.charAt(0).toUpperCase() + typeName.slice(1);
+    if (this.context.schemas[capitalized]) {
+      throw new Error(
+        `Schema names must be PascalCase style. Unknown type '${typeName}'${where}. Did you mean '${capitalized}'?`,
+      );
+    }
+
+    throw new Error(`Schema '${typeName}' is not declared. Declare it before use${where}.`);
   }
 }
