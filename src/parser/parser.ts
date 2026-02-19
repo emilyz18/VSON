@@ -23,8 +23,8 @@ import type {
   HasCallExpression,
   NotExpression,
 } from '../ast/ast.js';
-import { ErrorListener } from '../errors/listener.js';
-import { ErrorContext } from '../errors/context.js';
+import {ErrorListener} from '../errors/listener.js';
+import {ErrorContext} from '../errors/context.js';
 import _ from 'lodash';
 
 export interface CSTNode {
@@ -74,7 +74,7 @@ function parseType(typeContext: TypeContext): TypeExpression {
   } else if (typeContext.IDENTIFIER()) {
     typeName = typeContext.IDENTIFIER()!.text;
   } else {
-    typeName = ""; // Shouldn't get here
+    typeName = ''; // Shouldn't get here
   }
 
   return {
@@ -161,14 +161,16 @@ function parseMutateStatement(stmt: MutatestatementContext): MutateStatement {
 }
 
 function parseHasConditionToExpression(
-  hasCond: HasConditionContext
+  hasCond: HasConditionContext,
 ): ConditionExpression {
   const atoms = hasCond.hasConditionAtom();
   if (atoms.length === 1) {
     // Only one hasConditionAtom, no operator
     const schemaName = atoms[0].IDENTIFIER()?.text ?? '';
     const sa = atoms[0].string_argument();
-    const fieldNameRaw = (sa?.SQ_STRING_ARGUMENT() ?? sa?.DQ_STRING_ARGUMENT())?.symbol?.text ?? '';
+    const fieldNameRaw =
+      (sa?.SQ_STRING_ARGUMENT() ?? sa?.DQ_STRING_ARGUMENT())?.symbol?.text ??
+      '';
     const fieldName = fieldNameRaw.slice(1, -1);
     const hasCall: HasCallExpression = {
       type: 'HasCallExpression',
@@ -183,16 +185,25 @@ function parseHasConditionToExpression(
     // Two hasConditionAtoms, must have a single operator
     // Find the operator token (TerminalNode)
     const opNode = hasCond.children?.find((child: any) => {
-      return child instanceof TerminalNode && (child.text === '&&' || child.text === '||');
+      return (
+        child instanceof TerminalNode &&
+        (child.text === '&&' || child.text === '||')
+      );
     });
     if (!opNode) {
-      throw new Error('Expected a single logical operator between two has conditions');
+      throw new Error(
+        'Expected a single logical operator between two has conditions',
+      );
     }
     const operator = opNode.text as '&&' | '||';
     const left = atoms[0];
     const right = atoms[1];
-    const leftExpr = parseHasConditionToExpression({hasConditionAtom: () => [left] } as HasConditionContext);
-    const rightExpr = parseHasConditionToExpression({hasConditionAtom: () => [right] } as HasConditionContext);
+    const leftExpr = parseHasConditionToExpression({
+      hasConditionAtom: () => [left],
+    } as HasConditionContext);
+    const rightExpr = parseHasConditionToExpression({
+      hasConditionAtom: () => [right],
+    } as HasConditionContext);
     return {
       type: 'LogicalExpression',
       operator,
@@ -200,11 +211,15 @@ function parseHasConditionToExpression(
       right: rightExpr,
     };
   } else {
-    throw new Error('Only a single logical operator between two has conditions is supported');
+    throw new Error(
+      'Only a single logical operator between two has conditions is supported',
+    );
   }
 }
 
-function parseTopLevelIfStatement(ifCtx: ToplevelifstatementContext): TopLevelIfStatement {
+function parseTopLevelIfStatement(
+  ifCtx: ToplevelifstatementContext,
+): TopLevelIfStatement {
   const hasCond = ifCtx.hasCondition();
   const condition = parseHasConditionToExpression(hasCond);
   const trueStatements: Statement[] = ifCtx
@@ -228,14 +243,22 @@ function parseStatement(stmtCtx: any): Statement {
 }
 
 function buildAST(programContext: ProgramContext): Program {
-  const schemadeclContext = programContext.schemadecl()[0]; // TODO: handle multiple schemas
+  const schemaDeclarations = programContext.schemadecl().map(schemadeclCtx => {
+    const schemaName = schemadeclCtx.IDENTIFIER()?.text ?? '';
+    const fields = (schemadeclCtx.fielddef() ?? []).map(parseFieldDef);
+    return {
+      type: 'SchemaDeclaration' as const,
+      name: schemaName,
+      fields,
+    };
+  });
 
-  if (!schemadeclContext) {
-    throw new Error("Program cannot be empty");
+  if (schemaDeclarations.length === 0) {
+    throw new Error(
+      'vson compile error: Program cannot be empty. Declare at least one schema.',
+    );
   }
 
-  const schemaName = schemadeclContext.IDENTIFIER()?.text ?? '';
-  const fields = (schemadeclContext.fielddef() ?? []).map(fieldDef => parseFieldDef(fieldDef));
   const statements: Statement[] = [];
   for (const stmt of programContext.statement()) {
     const mutCtx = stmt.mutatestatement();
@@ -249,19 +272,10 @@ function buildAST(programContext: ProgramContext): Program {
     }
   }
 
-  const astTree: Program = {
+  return {
     type: 'Program',
-    statements: [
-      {
-        type: 'SchemaDeclaration',
-        name: schemaName,
-        fields,
-      },
-      ...statements,
-    ],
+    statements: [...schemaDeclarations, ...statements],
   };
-  
-  return astTree;
 }
 
 function createParser(source: string): {
