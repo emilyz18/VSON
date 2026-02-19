@@ -1,6 +1,6 @@
 import {parseToCST, parse, type CSTNode} from '../src/parser/parser.js';
 import {isSchemaDeclaration} from '../src/ast/ast.js';
-import {compile} from '../src/index.js';
+import {compile} from '../src/compiler.js';
 
 describe('Parser', () => {
   test('parses basic schema with required primitive fields', () => {
@@ -867,22 +867,31 @@ describe('Parser', () => {
     });
   });
 
-  test('compile() throws for unknown field type in schema', () => {
+  test('compile() throws for self-referencing schema field', () => {
     const source = `
       schema User {
         name: string;
         ref: User;
       }
     `;
-    expect(() => compile(source)).toThrow(/Schema reference type .* is not yet supported/);
+    expect(() => compile(source)).toThrow(/Schema 'User' is not declared/);
   });
 
-  test('compile() throws for unknown type in mutate add', () => {
+  test('compile() allows schema reference type in mutate add', () => {
     const source = `
       schema User { name: string; }
       add(User, "ref", User);
     `;
-    expect(() => compile(source)).toThrow(/Schema reference type .* is not yet supported/);
+    const result = compile(source);
+    expect(result['User']).toMatchObject({
+      properties: {
+        name: {type: 'string'},
+        ref: {
+          type: 'object',
+          properties: {name: {type: 'string'}},
+        },
+      },
+    });
   });
 
   test('parse() returns AST with two SchemaDeclaration nodes', () => {
