@@ -13,7 +13,7 @@ export function tryCompile(source: string): string {
   try {
     const schemas = compile(source);
     const schemaNames = Object.keys(schemas);
-    const output = schemaNames.length === 1 ? schemas[schemaNames[0]!] : { $defs: schemas };
+    const output = schemaNames.length === 1 ? schemas[schemaNames[0]!] : schemas;
     return JSON.stringify(output, null, 2);
   } catch (e) {
     // Print only the error message, not the stack trace

@@ -28,7 +28,7 @@ flowchart TB
         N["visitMutateStatement()"]
         N2["visitTopLevelIfStatement()"]
         N3["evaluateCondition()<br/>(has, &&, ||, !)"]
-        O["resolveType()<br/>(builtin + array)"]
+        O["resolveType()<br/>(builtin, array, schema ref)"]
         P["EvaluationContext<br/>{schemas: SchemaState[]}"]
     end
 

@@ -1,7 +1,9 @@
 # VSON
 
-> **VSON** - Validation Schema Objects in Notation
+> **VSON** — Validation Schema Objects in Notation  
 > A DSL that compiles to JSON Schema Draft 2020-12
+
+**Getting started:** Run **`pnpm app`** to launch the validation UI and backend. From the UI you can compile VSON, validate JSON against generated schemas, and run the full workflow. For CLI-only use, run `pnpm compile:default` after building.
 
 ---
 
@@ -22,9 +24,9 @@ npm install -g pnpm
 
 ```bash
 pnpm install          # Install dependencies
+pnpm app              # Open validation UI and start backend (compile from the UI)
 pnpm test             # Run tests
-pnpm compile:default  # Compile input/user.vson → output/schema.json
-pnpm app              # Start backend + validation UI
+pnpm compile:default  # Compile input/user.vson → output/schema.json (CLI)
 ```
 
 ---
@@ -87,8 +89,8 @@ The compiler turns `.vson` source into JSON Schema in four stages:
 
 1. **Lexing** — character stream → tokens (VSONLexer)
 2. **Parsing** — tokens → CST → AST (VSONParser, `buildAST()`). Custom `ErrorListener` reports syntax errors with line/column info.
-3. **Evaluation** — AST → evaluation context (EvaluationVisitor: schema declarations, field declarations, mutate statements, conditionals with `has()` / `&&` / `||` / `!`)
-4. **Generation** — context → JSON Schema Draft 2020-12 (Generator)
+3. **Evaluation** — AST → evaluation context (EvaluationVisitor: schema declarations, field declarations, mutate statements, conditionals with `has()` / `&&` / `||` / `!`). Field types are resolved via `resolveType()`: built-in types, arrays (`Type[]`), and **schema composition** (references to other schemas → inline object schema).
+4. **Generation** — context → JSON Schema Draft 2020-12 (Generator); multiple schemas emitted when composition is used.
 
 Diagram: [`pipeline.mmd`](pipeline.mmd) (Mermaid). Rendered: ![Pipeline](pipeline.png)
 
@@ -117,7 +119,38 @@ if (has(User, "name") || has(User, "missingField")) {
 }
 ```
 
-**Built-in types**: `string`, `integer`, `float`, `number`, `boolean` → JSON Schema types. Any built-in type can be used as an **array** with `Type[]` (e.g. `string[]`, `integer[]`). Fields can be marked **inline optional** with `@optional`. Mutable statements (`add`, `addOptional`, `remove`) modify the schema after declaration. **Conditionals** (`if`) use `has(Schema, "field")` with logical operators (`&&`, `||`, `!`) and support nesting.
+**Built-in types**: `string`, `integer`, `float`, `number`, `boolean` → JSON Schema types. Any built-in type can be used as an **array** with `Type[]` (e.g. `string[]`, `integer[]`). Fields can be marked **inline optional** with `@optional`. **Schema composition**: a field type can be another schema name (e.g. `address: Address`, `waitlist: User[]`), producing nested or array-of-object output; schemas must be declared before use and cannot be circular. Mutable statements (`add`, `addOptional`, `remove`) modify the schema after declaration. **Conditionals** (`if`) use `has(Schema, "field")` with logical operators (`&&`, `||`, `!`) and support nesting.
+
+---
+
+## Schema Composition
+
+You can reference other schemas as field types. Each schema is emitted as a separate JSON Schema object; composition is inlined (no `$ref`). Declaration order matters: a schema must be declared before it is used. Circular references are not allowed.
+
+### Syntax
+
+- **Single schema**: `fieldName: SchemaName;` (e.g. `instructor: User`)
+- **Array of schema**: `fieldName: SchemaName[];` (e.g. `waitlist: User[]`)
+
+### Example
+
+```
+schema Address {
+  city: string;
+}
+
+schema User {
+  name: string;
+  address: Address;
+}
+
+schema Course {
+  instructor: User;
+  waitlist: User[];
+}
+```
+
+The compiler outputs one JSON Schema per declared schema (`Address`, `User`, `Course`). The `instructor` and `address` fields are inlined as `type: "object"` with the corresponding `properties` and `required`.
 
 ---
 
@@ -260,9 +293,9 @@ Output (`output/schema.json`):
 
 ## Current Limitations
 
-- Only one schema per file (multiple schemas may be output; single schema per file is the current convention)
-- No nested objects
-- No schema references/imports
+- Composition is inlined (no JSON Schema `$ref`); each schema is a standalone object
+- No circular schema references
+- No schema imports from other files
 
 ---
 
@@ -274,6 +307,6 @@ Output (`output/schema.json`):
 - [x] Conditionals with `has()`, `&&`, `||`, `!` (including nesting)
 - [x] Custom error reporting with line/column info
 - [x] Validation UI with live editing
-- [ ] Nested objects
-- [ ] Schema Composition (`address: Address`)
+- [x] Schema composition (`address: Address`, `waitlist: User[]`)
+- [ ] JSON Schema `$ref` output (optional)
 - [ ] Ajv validation integration

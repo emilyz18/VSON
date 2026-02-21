@@ -166,4 +166,123 @@ describe('SchemaDSL Compiler', () => {
       required: ['name', 'age', 'status'],
     });
   });
+
+  test('compiles schema composition with User[] array field', () => {
+    const source = `
+      schema User {
+        name: string;
+      }
+
+      schema Course {
+        waitlist: User[];
+      }
+    `;
+    const result = compile(source);
+
+    expect(result['Course']).toEqual({
+      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      type: 'object',
+      properties: {
+        waitlist: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {name: {type: 'string'}},
+            required: ['name'],
+          },
+        },
+      },
+      required: ['waitlist'],
+    });
+  });
+
+  test('compiles schema composition with non-array field', () => {
+    const source = `
+      schema Address {
+        city: string;
+      }
+
+      schema User {
+        name: string;
+        address: Address;
+      }
+    `;
+    const result = compile(source);
+
+    expect(result['User']).toEqual({
+      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      type: 'object',
+      properties: {
+        name: {type: 'string'},
+        address: {
+          type: 'object',
+          properties: {city: {type: 'string'}},
+          required: ['city'],
+        },
+      },
+      required: ['name', 'address'],
+    });
+  });
+
+  test('compiles nested composition (three levels deep)', () => {
+    const source = `
+      schema Address {
+        city: string;
+      }
+
+      schema User {
+        name: string;
+        address: Address;
+      }
+
+      schema Course {
+        instructor: User;
+        title: string;
+      }
+    `;
+    const result = compile(source);
+
+    expect(result['Course']).toEqual({
+      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      type: 'object',
+      properties: {
+        instructor: {
+          type: 'object',
+          properties: {
+            name: {type: 'string'},
+            address: {
+              type: 'object',
+              properties: {city: {type: 'string'}},
+              required: ['city'],
+            },
+          },
+          required: ['name', 'address'],
+        },
+        title: {type: 'string'},
+      },
+      required: ['instructor', 'title'],
+    });
+  });
+
+  test('throws for undeclared schema reference', () => {
+    const source = `
+      schema Course {
+        instructor: Professor;
+      }
+    `;
+    expect(() => compile(source)).toThrow(/Schema 'Professor' is not declared/);
+  });
+
+  test('throws for schema declared after use (wrong order)', () => {
+    const source = `
+      schema Course {
+        waitlist: User[];
+      }
+
+      schema User {
+        name: string;
+      }
+    `;
+    expect(() => compile(source)).toThrow(/Schema 'User' is not declared/);
+  });
 });
