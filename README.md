@@ -1,7 +1,11 @@
 # VSON
 
-> **VSON** — Validation Schema Objects in Notation  
+> **VSON** — Validation Schema Objects in Notation
 > A DSL that compiles to JSON Schema Draft 2020-12
+
+### See it in action
+
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Watch%20on%20YouTube-red?style=for-the-badge&logo=youtube)](https://youtu.be/A3j5IUsjDw8?si=jPUDbcmDkSV7ZJWM)
 
 **Getting started:** Run **`pnpm app`** to launch the validation UI and backend. From the UI you can compile VSON, validate JSON against generated schemas, and run the full workflow. For CLI-only use, run `pnpm compile:default` after building.
 

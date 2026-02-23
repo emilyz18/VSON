@@ -8,8 +8,10 @@ schema Course {
 	course_name: string; 
 	course_num: integer;
 	instructor: string @optional;
+  waitlisted_id: integer[]; 
 }
 
 if ( !has(Course ,"waitlisted_stu") ) {
-  addOptional( Course, "waitlisted_stu" ,Student[]);
+  remove(Course, "waitlisted_id");
+  addOptional(Course, "waitlisted_stu" , Student[]);
 }
