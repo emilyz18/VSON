@@ -27,10 +27,13 @@ npm install -g pnpm
 ## Quick Start
 
 ```bash
-pnpm install          # Install dependencies
-pnpm app              # Open validation UI and start backend (compile from the UI)
-pnpm test             # Run tests
-pnpm compile:default  # Compile input/user.vson → output/schema.json (CLI)
+pnpm install           # Install root dependencies
+cd ui
+pnpm install           # Install UI dependencies
+cd ..
+pnpm app               # Open validation UI and start backend (compile from the UI)
+pnpm test              # Run tests
+pnpm compile:default   # Compile input/user.vson → output/schema.json (CLI)
 ```
 
 ---
