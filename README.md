@@ -123,7 +123,13 @@ if (has(User, "name") || has(User, "missingField")) {
 }
 ```
 
-**Built-in types**: `string`, `integer`, `float`, `number`, `boolean` → JSON Schema types. Any built-in type can be used as an **array** with `Type[]` (e.g. `string[]`, `integer[]`). Fields can be marked **inline optional** with `@optional`. **Schema composition**: a field type can be another schema name (e.g. `address: Address`, `waitlist: User[]`), producing nested or array-of-object output; schemas must be declared before use and cannot be circular. Mutable statements (`add`, `addOptional`, `remove`) modify the schema after declaration. **Conditionals** (`if`) use `has(Schema, "field")` with logical operators (`&&`, `||`, `!`) and support nesting.
+**Built-in types**: `string`, `integer`, `float`, `number`, `boolean` → JSON Schema types. Any built-in type can be used as an 
+
+**array** with `Type[]` (e.g. `string[]`, `integer[]`). Fields can be marked **inline optional** with `@optional`.
+
+**Schema composition**: a field type can be another schema name (e.g. `address: Address`, `waitlist: User[]`), producing nested or array-of-object output; schemas must be declared before use and cannot be circular. Mutable statements (`add`, `addOptional`, `remove`) modify the schema after declaration. 
+
+**Conditionals** (`if`) use `has(Schema, "field")` with logical operators (`&&`, `||`, `!`) and support nesting.
 
 ---
 
@@ -300,6 +306,8 @@ Output (`output/schema.json`):
 - Composition is inlined (no JSON Schema `$ref`); each schema is a standalone object
 - No circular schema references
 - No schema imports from other files
+- Only `has()` is supported inside a conditional statement (eg. `if (has(...) .... )`)
+- Conditional only supports at most two operands (eg. `if (A && B)` is supported, but `if (A && B && C)` is not)
 
 ---
 
